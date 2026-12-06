@@ -2,6 +2,12 @@
 
 A tool returns a price in `structuredContent` and a warning in `content`. Does the next model request include both? Reports of [missing text](https://github.com/anthropics/claude-code/issues/79944) and a [Gmail result that lost its text fields](https://github.com/anthropics/claude-code/issues/111999) prompted this test. The table shows what reached a local mock model endpoint, by client version.
 
+## Findings
+
+<!-- FINDINGS -->
+In the 2026-12-06 captures, [Claude Code 2.1.337](results/claude-code/2.1.337/normal-03.json) and [Codex 0.174.0](results/codex/0.174.0/normal-03.json) dropped the `content` text block's notice but sent the value from `structuredContent`; 4 of 6 CLIs kept the notice. When `tools/list` returned a nonempty `nextCursor`, 5 of 6 CLIs offered the page-two tool to the model, including [Claude Code 2.1.337](results/claude-code/2.1.337/normal-01.json) and [Codex 0.174.0](results/codex/0.174.0/normal-01.json); [Gemini CLI 0.72.0](results/gemini/0.72.0/normal-01.json) did not. The error message reached the model in 6 of 6 CLIs when the tool returned `isError: true`.
+<!-- /FINDINGS -->
+
 ## Replay the captures
 
 From the installed checkout: `uv run --offline mcp-model-view demo`.
@@ -18,7 +24,7 @@ openai-agents@0.26.2 (MCP SDK v1 path) | text×1 + structured×0 | yes | no | ye
 opencode@1.19.6 | text×1 + structured×0 | yes | yes | yes | followed | yes | text
 pi@1.8.0 | text×1 + structured×0 | yes | yes | yes | stopped | yes | text
 qwen@0.29.5 | text×1 + structured×0 | yes | yes | yes | stopped | yes | both
-claude-code identical fallback: text×1 + structured×0 (claude-code/2.1.337/normal-02.json)
+notice contrast: claude-code@2.1.337 = no (results/claude-code/2.1.337/normal-03.json); gemini@0.72.0 = yes (results/gemini/0.72.0/normal-03.json)
 ```
 <!-- /DEMO -->
 
@@ -27,14 +33,14 @@ claude-code identical fallback: text×1 + structured×0 (claude-code/2.1.337/nor
 With [uv](https://docs.astral.sh/uv/) and Git:
 
 ```sh
-git clone git@github.com:B0yko/mcp-model-view.git
+git clone https://github.com/B0yko/mcp-model-view.git
 cd mcp-model-view
 uv sync --locked
 uv run --offline mcp-model-view demo
 uv run --offline pytest -q
 ```
 
-Only dependency installation needs the network. Replay uses the Python standard library: with Python 3.11+ already installed, `PYTHONPATH=src python3 -m mcp_model_view.cli demo` works even without uv or a package cache. Replay needs no client, model, key or login. For a new measurement, [install one pinned client](docs/clients.md) and run `uv run mcp-model-view run --client qwen --bin "$prefix/node_modules/.bin/qwen"`. The command does not install software. It writes redacted records beneath `captures/`.
+Only dependency installation needs the network. Replay uses the Python standard library: with Python 3.11+ already installed, `PYTHONPATH=src python3 -m mcp_model_view.cli demo` works even without uv or a package cache. Replay needs no client, model, key or login. To take a new measurement, follow the [Qwen install and offline capture commands](docs/clients.md). The capture command writes redacted records beneath `captures/`.
 
 ## Captured model view
 

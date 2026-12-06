@@ -11,7 +11,7 @@ Both hosts use [`mcp==1.30.0`](https://pypi.org/project/mcp/1.30.0/). Neither ro
 
 ## Replay the library rows
 
-From the repository root, run `uv sync --frozen`. Use Python 3.12 and a fresh, separate virtual environment for each host; install before restricting networking. For capture, use macOS or the loopback-only Linux environment described in [reproduce.md](reproduce.md).
+From the repository root, run `uv sync --locked`. Use Python 3.12 and a fresh, separate virtual environment for each host; install before restricting networking. For capture, use macOS or the loopback-only Linux environment described in [reproduce.md](reproduce.md).
 
 ```sh
 root=$PWD

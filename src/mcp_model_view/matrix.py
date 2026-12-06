@@ -207,6 +207,83 @@ def read_rows(root: Path) -> list[dict]:
     return rows
 
 
+NATIVE_NAMES = {
+    "claude-code": "Claude Code",
+    "codex": "Codex",
+    "gemini": "Gemini CLI",
+    "opencode": "OpenCode",
+    "pi": "Pi",
+    "qwen": "Qwen Code",
+}
+
+
+def findings(rows: list[dict], prefix: str) -> str:
+    """Describe native CLI captures only; an SDK bridge is not a standalone client."""
+    native = [r for r in rows if r["client"] not in HOSTS]
+    dates = sorted({r["date"] for r in native})
+    period = dates[0] if len(dates) == 1 else f"{dates[0]} to {dates[-1]}"
+
+    def missing(col: str) -> list[dict]:
+        return [r for r in native if r["cells"][col]["value"] == "no"]
+
+    def names(group: list[dict], col: str) -> str:
+        links = [
+            f"[{NATIVE_NAMES[r['client']]} {r['version']}]({prefix}{r['cells'][col]['source']})"
+            for r in group
+        ]
+        if len(links) <= 2:
+            return " and ".join(links)
+        return ", ".join(links[:-1]) + ", and " + links[-1]
+
+    dropped = missing("notice")
+    n = len(native)
+    if dropped:
+        notice = f"{names(dropped, 'notice')} dropped the `content` text block's notice but sent the value from `structuredContent`"
+        if len(dropped) < n:
+            notice += f"; {n - len(dropped)} of {n} CLIs kept the notice"
+    else:
+        notice = f"all {n} CLIs kept the `content` text block's notice when the tool also returned `structuredContent`"
+    absent = missing("page_two")
+    pages = f"When `tools/list` returned a nonempty `nextCursor`, {n - len(absent)} of {n} CLIs offered the page-two tool to the model"
+    also_paged = [r for r in dropped if r["cells"]["page_two"]["value"] == "yes"]
+    if 0 < len(also_paged) < n - len(absent):
+        pages += f", including {names(also_paged, 'page_two')}"
+    if absent and len(absent) != n:
+        pages += f"; {names(absent, 'page_two')} did not"
+    errors = n - len(missing("error"))
+    return f"In the {period} captures, {notice}. {pages}. The error message reached the model in {errors} of {n} CLIs when the tool returned `isError: true`."
+
+
+def highlight(rows: list[dict], root: Path) -> str:
+    for r in rows:
+        cell = r["cells"]["copies"]
+        if (
+            r["client"] not in HOSTS
+            and sum(load(root / cell["source"])["copy_shapes"].values()) > 1
+        ):
+            return f"{r['client']}@{r['version']} identical fallback: {cell['value']} (results/{cell['source']})"
+    # Prefer a real contrast over spotlighting a uniform copies column.
+    for col in (
+        "notice",
+        "page_two",
+        "mismatch",
+        "structured_only",
+        "empty_cursor",
+        "error",
+        "copies",
+    ):
+        a = rows[0]
+        b = next((r for r in rows if r["cells"][col]["value"] != a["cells"][col]["value"]), None)
+        if b is not None:
+
+            def cite(r: dict) -> str:
+                c = r["cells"][col]
+                return f"{r['client']}@{r['version']} = {c['value']} (results/{c['source']})"
+
+            return f"{col} contrast: {cite(a)}; {cite(b)}"
+    return "No difference across these captured rows."
+
+
 def demo(root: Path) -> str:
     rows = read_rows(root)
     lines = [
@@ -218,17 +295,7 @@ def demo(root: Path) -> str:
             " (MCP SDK v1 path)" if r["client"] in HOSTS else ""
         )
         lines.append(f"{name} | " + " | ".join(r["cells"][k]["value"] for k in COLUMNS))
-    row = next(
-        (
-            r
-            for r in rows
-            if r["client"] not in HOSTS
-            and sum(load(root / r["cells"]["copies"]["source"])["copy_shapes"].values()) > 1
-        ),
-        rows[0],
-    )
-    ref = row["cells"]["copies"]["source"]
-    lines.append(f"{row['client']} identical fallback: {row['cells']['copies']['value']} ({ref})")
+    lines.append(highlight(rows, root))
     return "\n".join(lines)
 
 
@@ -268,6 +335,7 @@ def render(project: Path) -> None:
     readme = project / "README.md"
     text = readme.read_text()
     for tag, content in (
+        ("FINDINGS", findings(rows, "results/")),
         ("DEMO", "```text\n" + demo(root) + "\n```"),
         ("MATRIX", table(rows, "results/")),
     ):
@@ -277,7 +345,9 @@ def render(project: Path) -> None:
         text = f"{head}{start}\n{content}\n{end}{tail}"
     readme.write_text(text)
     (project / "docs/matrix.md").write_text(
-        "# MCP model view\n\n"
+        "# MCP model view\n\n## Findings\n\n<!-- FINDINGS -->\n"
+        + findings(rows, "../results/")
+        + "\n<!-- /FINDINGS -->\n\n## Captured model view\n\n"
         + table(rows, "../results/")
         + "\n\n[Read the fixtures and limitations](method.md).\n"
     )
