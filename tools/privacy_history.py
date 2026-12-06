@@ -14,7 +14,7 @@ def git(*args: str) -> bytes:
 def check() -> int:
     seen = set()
     count = 0
-    for rev in git("rev-list", "--all", "--", "results").decode().splitlines():
+    for rev in git("rev-list", "--all", "--full-history", "--", "results").decode().splitlines():
         listing = git("ls-tree", "-r", "-z", rev, "--", "results")
         if not listing or listing in seen:
             continue
