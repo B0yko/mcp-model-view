@@ -1,0 +1,43 @@
+{
+  "after": "error",
+  "client": "pi",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "list:second",
+    "call:both",
+    "call:notice",
+    "call:structured_only",
+    "call:mismatch",
+    "call:error"
+  ],
+  "instructions": {
+    "bytes": 1737,
+    "sha256": "9c4e784f6cee36b4948e2642398dcd09406a9efe6ef66eb5ae319ecce2a18015"
+  },
+  "markers": {
+    "E1": 1,
+    "M1": 1,
+    "N1": 1,
+    "T1": 1,
+    "U1": 1
+  },
+  "mode": "normal",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a",
+    "tool_page_two"
+  ],
+  "platform": "Darwin",
+  "protocol": "chat",
+  "request": {
+    "bytes": 4265,
+    "sha256": "70b82df40523ff72d34727e1d7674389268695af213fc6306c2528d605b25e7f"
+  },
+  "tool_result_parts": 5,
+  "version": "1.8.0"
+}

@@ -1,0 +1,57 @@
+{
+  "cells": {
+    "copies": {
+      "date": "2026-12-06",
+      "source": "claude-code/2.1.337/normal-02.json",
+      "state": "present",
+      "value": "1",
+      "version": "2.1.337"
+    },
+    "empty_cursor": {
+      "date": "2026-12-06",
+      "source": "claude-code/2.1.337/empty-01.json",
+      "state": "absent",
+      "value": "stopped",
+      "version": "2.1.337"
+    },
+    "error": {
+      "date": "2026-12-06",
+      "source": "claude-code/2.1.337/normal-06.json",
+      "state": "present",
+      "value": "yes",
+      "version": "2.1.337"
+    },
+    "mismatch": {
+      "date": "2026-12-06",
+      "source": "claude-code/2.1.337/normal-05.json",
+      "state": "present",
+      "value": "structured",
+      "version": "2.1.337"
+    },
+    "notice": {
+      "date": "2026-12-06",
+      "source": "claude-code/2.1.337/normal-03.json",
+      "state": "absent",
+      "value": "no",
+      "version": "2.1.337"
+    },
+    "page_two": {
+      "date": "2026-12-06",
+      "source": "claude-code/2.1.337/normal-01.json",
+      "state": "present",
+      "value": "yes",
+      "version": "2.1.337"
+    },
+    "structured_only": {
+      "date": "2026-12-06",
+      "source": "claude-code/2.1.337/normal-04.json",
+      "state": "present",
+      "value": "yes",
+      "version": "2.1.337"
+    }
+  },
+  "client": "claude-code",
+  "date": "2026-12-06",
+  "source": "loopback provider request",
+  "version": "2.1.337"
+}

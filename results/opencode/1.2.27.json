@@ -1,0 +1,57 @@
+{
+  "cells": {
+    "copies": {
+      "date": "2026-12-06",
+      "source": "opencode/1.2.27/normal-02.json",
+      "state": "present",
+      "value": "1",
+      "version": "1.2.27"
+    },
+    "empty_cursor": {
+      "date": "2026-12-06",
+      "source": "opencode/1.2.27/empty-01.json",
+      "state": "absent",
+      "value": "stopped",
+      "version": "1.2.27"
+    },
+    "error": {
+      "date": "2026-12-06",
+      "source": "opencode/1.2.27/normal-06.json",
+      "state": "present",
+      "value": "yes",
+      "version": "1.2.27"
+    },
+    "mismatch": {
+      "date": "2026-12-06",
+      "source": "opencode/1.2.27/normal-05.json",
+      "state": "present",
+      "value": "text",
+      "version": "1.2.27"
+    },
+    "notice": {
+      "date": "2026-12-06",
+      "source": "opencode/1.2.27/normal-03.json",
+      "state": "present",
+      "value": "yes",
+      "version": "1.2.27"
+    },
+    "page_two": {
+      "date": "2026-12-06",
+      "source": "opencode/1.2.27/normal-01.json",
+      "state": "absent",
+      "value": "no",
+      "version": "1.2.27"
+    },
+    "structured_only": {
+      "date": "2026-12-06",
+      "source": "opencode/1.2.27/normal-04.json",
+      "state": "absent",
+      "value": "no",
+      "version": "1.2.27"
+    }
+  },
+  "client": "opencode",
+  "date": "2026-12-06",
+  "source": "loopback provider request",
+  "version": "1.2.27"
+}

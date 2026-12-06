@@ -1,0 +1,39 @@
+{
+  "after": "notice",
+  "client": "mcp-typescript",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "list:second",
+    "call:both",
+    "call:notice"
+  ],
+  "instructions": {
+    "bytes": 2,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "markers": {
+    "N1": 1,
+    "N2": 1,
+    "S1": 1,
+    "T1": 1
+  },
+  "mode": "normal",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a",
+    "tool_page_two"
+  ],
+  "platform": "Darwin",
+  "protocol": "chat",
+  "request": {
+    "bytes": 1897,
+    "sha256": "4c9cf1207189d10508cad92be112aaa37e941c84dc153654aafec0a3c334f3b7"
+  },
+  "tool_result_parts": 2,
+  "version": "1.32.2"
+}

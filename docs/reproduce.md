@@ -1,0 +1,13 @@
+# Remeasure a client
+
+`uv sync --locked` prepares the Python environment. [Client pins and install commands](clients.md) are separate, so `demo` never has to install a client. Pass the binary under the temporary install prefix to `run`; use `--out /path/to/empty-directory` for a new capture tree. Never pass a vendor API key. The only provider is the responder bound by the runner to `127.0.0.1`.
+
+On macOS the runner launches each client under `sandbox-exec` with IP egress restricted to localhost. On Linux use an otherwise empty network namespace with loopback up. The client itself runs as your normal user. For example, from the checkout, after installing Qwen in `$prefix`:
+
+```sh
+sudo unshare --net bash -ceu 'ip link set lo up; exec sudo -u "$1" env PATH="$2" HOME="$3" .venv/bin/mcp-model-view run --client qwen --bin "$4"' _ "$(id -un)" "$PATH" "$HOME" "$prefix/bin/qwen"
+```
+
+A client cannot inherit the caller's tokens: the child environment starts with an allowlist and the adapter supplies only its local configuration. Each client's version is read inside the same isolation as its measurement. The suite bounds request size, tool listings, model turns and subprocess time. If a probe times out or cannot establish the boundary, it fails rather than publishing an inferred row. The captures use a fixed script, not a random seed or generated model answers.
+
+CI installs the open-licensed clients first, then disables external networking for the test suite and the measurements. It compares all cell values, not the dates or request fingerprints (temp paths and system instructions can vary). It also rebuilds README, CSV and Markdown from the committed captures and rejects changes. The workflow's manual `latest` option tests the newest npm native-client versions and keeps the redacted records in a run artifact. It doesn't update the matrix. Claude Code runs locally only, never on a hosted runner.

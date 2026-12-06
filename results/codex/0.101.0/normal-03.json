@@ -1,0 +1,35 @@
+{
+  "after": "notice",
+  "client": "codex",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "call:both",
+    "call:notice"
+  ],
+  "instructions": {
+    "bytes": 21657,
+    "sha256": "c877f8ac1f017928e0fa7dc808f19fa6f4fa2f572e1118f237d79916822d7de6"
+  },
+  "markers": {
+    "N2": 1,
+    "S1": 1
+  },
+  "mode": "normal",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a"
+  ],
+  "platform": "Linux",
+  "protocol": "responses",
+  "request": {
+    "bytes": 33778,
+    "sha256": "0aed2e8330849e70870f88fbdc7e88df4d07145fda87343a025c9de43a2b653d"
+  },
+  "tool_result_parts": 2,
+  "version": "0.101.0"
+}

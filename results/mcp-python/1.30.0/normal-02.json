@@ -1,0 +1,36 @@
+{
+  "after": "both",
+  "client": "mcp-python",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "list:second",
+    "call:both"
+  ],
+  "instructions": {
+    "bytes": 2,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "markers": {
+    "S1": 1,
+    "T1": 1
+  },
+  "mode": "normal",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a",
+    "tool_page_two"
+  ],
+  "platform": "Darwin",
+  "protocol": "chat",
+  "request": {
+    "bytes": 1560,
+    "sha256": "213aa93dc7b52173cf347319b6e3719f6517e9fa7785ee3f49c0de53e8ee6da9"
+  },
+  "tool_result_parts": 1,
+  "version": "1.30.0"
+}

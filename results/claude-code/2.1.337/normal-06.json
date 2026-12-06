@@ -1,0 +1,43 @@
+{
+  "after": "error",
+  "client": "claude-code",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "list:second",
+    "call:both",
+    "call:notice",
+    "call:structured_only",
+    "call:mismatch",
+    "call:error"
+  ],
+  "instructions": {
+    "bytes": 395,
+    "sha256": "c9222f5c2378ba0034e491d6584b0a70333e1a68f071d858e47483e1ca73bde0"
+  },
+  "markers": {
+    "E1": 1,
+    "M2": 1,
+    "N2": 1,
+    "S1": 1,
+    "U1": 1
+  },
+  "mode": "normal",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a",
+    "tool_page_two"
+  ],
+  "platform": "Darwin",
+  "protocol": "anthropic",
+  "request": {
+    "bytes": 3057,
+    "sha256": "be1739d202b23772d27ce752e779787a826082706c08054d65676ae4d941bb01"
+  },
+  "tool_result_parts": 5,
+  "version": "2.1.337"
+}

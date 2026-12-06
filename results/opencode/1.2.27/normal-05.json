@@ -1,0 +1,43 @@
+{
+  "after": "mismatch",
+  "client": "opencode",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "list:first",
+    "call:both",
+    "list:first",
+    "call:notice",
+    "list:first",
+    "call:structured_only",
+    "list:first",
+    "call:mismatch",
+    "list:first"
+  ],
+  "instructions": {
+    "bytes": 10274,
+    "sha256": "9e423914c8de88e30fc392cbb832b79d09b339e34ea4e2414301f4d60fd4f66b"
+  },
+  "markers": {
+    "M1": 1,
+    "N1": 1,
+    "T1": 1
+  },
+  "mode": "normal",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a"
+  ],
+  "platform": "Darwin",
+  "protocol": "chat",
+  "request": {
+    "bytes": 12458,
+    "sha256": "60494eaf0b1d07c33e3e43e1417c0afbbbe30b43859500b3df09444097a100de"
+  },
+  "tool_result_parts": 4,
+  "version": "1.2.27"
+}

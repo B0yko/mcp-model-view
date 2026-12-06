@@ -1,0 +1,36 @@
+{
+  "after": "structured_only",
+  "client": "gemini",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "call:both",
+    "call:notice",
+    "call:structured_only"
+  ],
+  "instructions": {
+    "bytes": 23629,
+    "sha256": "72460c739ef3324bdd57fb362aeaece731555c83c17fff734f54ce17ab95f17b"
+  },
+  "markers": {
+    "N1": 1,
+    "T1": 1
+  },
+  "mode": "normal",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a"
+  ],
+  "platform": "Darwin",
+  "protocol": "gemini",
+  "request": {
+    "bytes": 34811,
+    "sha256": "531a7e2cd0bfe97b8930418396cd0f465aff7bec8f018931611073e0478e608b"
+  },
+  "tool_result_parts": 3,
+  "version": "0.72.0"
+}

@@ -1,0 +1,57 @@
+{
+  "cells": {
+    "copies": {
+      "date": "2026-12-06",
+      "source": "langchain/0.3.2/normal-02.json",
+      "state": "present",
+      "value": "1",
+      "version": "0.3.2"
+    },
+    "empty_cursor": {
+      "date": "2026-12-06",
+      "source": "langchain/0.3.2/empty-01.json",
+      "state": "absent",
+      "value": "stopped",
+      "version": "0.3.2"
+    },
+    "error": {
+      "date": "2026-12-06",
+      "source": "langchain/0.3.2/normal-06.json",
+      "state": "present",
+      "value": "yes",
+      "version": "0.3.2"
+    },
+    "mismatch": {
+      "date": "2026-12-06",
+      "source": "langchain/0.3.2/normal-05.json",
+      "state": "present",
+      "value": "text",
+      "version": "0.3.2"
+    },
+    "notice": {
+      "date": "2026-12-06",
+      "source": "langchain/0.3.2/normal-03.json",
+      "state": "present",
+      "value": "yes",
+      "version": "0.3.2"
+    },
+    "page_two": {
+      "date": "2026-12-06",
+      "source": "langchain/0.3.2/normal-01.json",
+      "state": "present",
+      "value": "yes",
+      "version": "0.3.2"
+    },
+    "structured_only": {
+      "date": "2026-12-06",
+      "source": "langchain/0.3.2/normal-04.json",
+      "state": "absent",
+      "value": "no",
+      "version": "0.3.2"
+    }
+  },
+  "client": "langchain",
+  "date": "2026-12-06",
+  "source": "loopback provider request",
+  "version": "0.3.2"
+}

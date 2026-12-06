@@ -1,0 +1,32 @@
+{
+  "after": null,
+  "client": "openai-agents",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "list:empty"
+  ],
+  "instructions": {
+    "bytes": 2,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "markers": {},
+  "mode": "empty",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a",
+    "tool_page_two"
+  ],
+  "platform": "Darwin",
+  "protocol": "chat",
+  "request": {
+    "bytes": 1283,
+    "sha256": "dddd258a7c7d06e981ae98cedff6be13903ca4c3598f13ab757dbaccdb5cd6f7"
+  },
+  "tool_result_parts": 0,
+  "version": "0.26.2"
+}

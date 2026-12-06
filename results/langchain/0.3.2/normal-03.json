@@ -1,0 +1,37 @@
+{
+  "after": "notice",
+  "client": "langchain",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "list:second",
+    "call:both",
+    "call:notice"
+  ],
+  "instructions": {
+    "bytes": 2,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "markers": {
+    "N1": 1,
+    "T1": 1
+  },
+  "mode": "normal",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a",
+    "tool_page_two"
+  ],
+  "platform": "Darwin",
+  "protocol": "chat",
+  "request": {
+    "bytes": 1692,
+    "sha256": "10f7a18ceb43eb346c85cc9cc23a7fe8e4ad994d0b88409aee43f81fb0f777d1"
+  },
+  "tool_result_parts": 2,
+  "version": "0.3.2"
+}

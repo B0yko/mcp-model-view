@@ -1,0 +1,39 @@
+{
+  "after": "notice",
+  "client": "qwen",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "list:second",
+    "call:both",
+    "call:notice"
+  ],
+  "instructions": {
+    "bytes": 16008,
+    "sha256": "fa70f3768f95a564b53f0e60d1bbe258d5633f2e814b8a80b2d777dbc8b67358"
+  },
+  "markers": {
+    "N1": 1,
+    "N2": 1,
+    "S1": 1,
+    "T1": 1
+  },
+  "mode": "normal",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a",
+    "tool_page_two"
+  ],
+  "platform": "Darwin",
+  "protocol": "chat",
+  "request": {
+    "bytes": 38144,
+    "sha256": "f8cac6641204e6235dad69f7923ec60cebe96da7d4592cdd06d860b1cc30c5f4"
+  },
+  "tool_result_parts": 2,
+  "version": "0.29.4"
+}

@@ -1,0 +1,39 @@
+{
+  "after": "mismatch",
+  "client": "codex",
+  "date": "2026-12-06",
+  "events": [
+    "list:first",
+    "call:both",
+    "call:notice",
+    "call:structured_only",
+    "call:mismatch"
+  ],
+  "instructions": {
+    "bytes": 21657,
+    "sha256": "c877f8ac1f017928e0fa7dc808f19fa6f4fa2f572e1118f237d79916822d7de6"
+  },
+  "markers": {
+    "M2": 1,
+    "N2": 1,
+    "S1": 1,
+    "U1": 1
+  },
+  "mode": "normal",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a"
+  ],
+  "platform": "Linux",
+  "protocol": "responses",
+  "request": {
+    "bytes": 34165,
+    "sha256": "3e04b8ea2ae3d6a3a7f902de44aeb587dc0094896ec307ca362fb9245146532e"
+  },
+  "tool_result_parts": 4,
+  "version": "0.101.0"
+}
