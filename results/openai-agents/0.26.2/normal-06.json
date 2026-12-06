@@ -1,7 +1,56 @@
 {
   "after": "error",
   "client": "openai-agents",
+  "copy_shapes": {
+    "structured": 0,
+    "text": 0
+  },
   "date": "2026-12-06",
+  "deps": {
+    "annotated-types": "0.8.0",
+    "anyio": "4.16.0",
+    "attrs": "26.1.0",
+    "certifi": "2026.11.20",
+    "cffi": "2.1.1",
+    "charset-normalizer": "3.5.3",
+    "click": "8.5.1",
+    "cryptography": "51.0.1",
+    "griffelib": "2.4.1",
+    "h11": "0.16.0",
+    "httpcore": "1.0.9",
+    "httpcore2": "2.18.0",
+    "httpx": "0.29.0",
+    "httpx-sse": "0.4.3",
+    "httpx2": "2.18.0",
+    "idna": "3.21",
+    "jiter": "0.19.0",
+    "jsonschema": "4.26.0",
+    "jsonschema-specifications": "2025.9.1",
+    "mcp": "1.30.0",
+    "openai": "3.65.0",
+    "openai-agents": "0.26.2",
+    "packaging": "26.4",
+    "pycparser": "3.12",
+    "pydantic": "2.14.4",
+    "pydantic-core": "2.50.5",
+    "pydantic-settings": "2.16.4",
+    "pyjwt": "2.15.1",
+    "python-dotenv": "1.2.4",
+    "python-multipart": "0.0.34",
+    "referencing": "0.37.0",
+    "requests": "2.34.2",
+    "rpds-py": "2026.9.1",
+    "sniffio": "1.3.1",
+    "sse-starlette": "3.7.1",
+    "starlette": "1.10.0",
+    "truststore": "0.10.5",
+    "typing-extensions": "4.16.0",
+    "typing-inspection": "0.4.5",
+    "urllib3": "2.8.0",
+    "uvicorn": "0.55.0",
+    "view-hosts": "0.1.0",
+    "websockets": "17.4"
+  },
   "events": [
     "list:first",
     "list:second",
@@ -29,6 +78,7 @@
     "E1": 1
   },
   "mode": "normal",
+  "node": null,
   "offered": [
     "both",
     "error",
@@ -40,9 +90,11 @@
   ],
   "platform": "Darwin",
   "protocol": "chat",
+  "provider_api": "OpenAI Chat Completions",
+  "released": "2026-12-01",
   "request": {
     "bytes": 2447,
-    "sha256": "48721ff072a0802021c2bedeb9c01f08bdec22b159ad366c1a546b97949e71f2"
+    "sha256": "50abc63637a82190680d319819a8dd231e4c3f36a989868726b0d2a31b3dfe1a"
   },
   "tool_result_parts": 1,
   "version": "0.26.2"

@@ -1,16 +1,22 @@
 {
   "after": null,
   "client": "pi",
+  "copy_shapes": {
+    "structured": 0,
+    "text": 0
+  },
   "date": "2026-12-06",
+  "deps": {},
   "events": [
     "list:first"
   ],
   "instructions": {
     "bytes": 1899,
-    "sha256": "a31948f88444393ab228154992f75981af14e110378e9e124ad0c6e2b55caf04"
+    "sha256": "cf8d26113b843817181826c6c0eecadbd624ad2fef51f6f8a86371b5848402a1"
   },
   "markers": {},
   "mode": "empty",
+  "node": "v24.20.0",
   "offered": [
     "both",
     "error",
@@ -21,9 +27,11 @@
   ],
   "platform": "Darwin",
   "protocol": "chat",
+  "provider_api": "OpenAI Chat Completions",
+  "released": "2026-12-03",
   "request": {
     "bytes": 3106,
-    "sha256": "c8330935113abb39643217b0d96b0581bae3082c050a1229e07e4523f951632a"
+    "sha256": "55d7a1d50c9817ec48533cbdc2caa59919dd7044d85a10c4910c68114236accc"
   },
   "tool_result_parts": 0,
   "version": "1.8.0"

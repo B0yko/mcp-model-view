@@ -1,6 +1,6 @@
 # Client configurations
 
-Pins live in the [adapter modules](../src/mcp_model_view/adapters/). Each measured version is checked against the installed executable and recorded in the [matrix](matrix.md). A pin is a measured release, not a claim about the newest release or every configuration of the product.
+Pins live in the [adapter modules](../src/mcp_model_view/adapters/). Each measured version is checked against the installed executable and recorded in the [matrix](matrix.md). Native pins match npm's `latest` tags when captured, not a promise about later releases. [Registry URLs, versions and publication dates](../src/mcp_model_view/releases.json) are committed with the snapshot.
 
 For example, to measure Qwen Code from the checkout on macOS (Linux: [network namespace](reproduce.md)):
 

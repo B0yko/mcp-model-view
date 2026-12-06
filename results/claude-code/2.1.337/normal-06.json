@@ -1,7 +1,12 @@
 {
   "after": "error",
   "client": "claude-code",
+  "copy_shapes": {
+    "structured": 0,
+    "text": 0
+  },
   "date": "2026-12-06",
+  "deps": {},
   "events": [
     "list:first",
     "list:second",
@@ -13,12 +18,13 @@
   ],
   "instructions": {
     "bytes": 395,
-    "sha256": "fe6164fc403249eff7c7054c2aaa2cbdf982df33c862c29b1663126ae12d5abf"
+    "sha256": "0b86975006985ef642652c7067cde4b8c7875043eafa06ab63248d537650b727"
   },
   "markers": {
     "E1": 1
   },
   "mode": "normal",
+  "node": "v24.20.0",
   "offered": [
     "both",
     "error",
@@ -30,9 +36,11 @@
   ],
   "platform": "Darwin",
   "protocol": "anthropic",
+  "provider_api": "Anthropic Messages",
+  "released": "2026-12-04",
   "request": {
     "bytes": 3057,
-    "sha256": "52fd907c48dc5c1b80b378f7d7cbb95de2dfde23c06f9b75d99976188ba4ef7a"
+    "sha256": "b9949d5111e10c329a292085fb9a7d118275897053560e70e1e23c6d05950534"
   },
   "tool_result_parts": 1,
   "version": "2.1.337"

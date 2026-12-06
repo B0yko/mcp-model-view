@@ -1,0 +1,40 @@
+{
+  "after": null,
+  "client": "codex",
+  "copy_shapes": {
+    "structured": 0,
+    "text": 0
+  },
+  "date": "2026-12-06",
+  "deps": {},
+  "events": [
+    "list:first",
+    "list:second"
+  ],
+  "instructions": {
+    "bytes": 20174,
+    "sha256": "f074a72f8a46825e5f430ecb63e3969153479efc638e5a8848f4cbc7f5c6b55a"
+  },
+  "markers": {},
+  "mode": "normal",
+  "node": "v26.13.0",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a",
+    "tool_page_two"
+  ],
+  "platform": "Darwin",
+  "protocol": "responses",
+  "provider_api": "OpenAI Responses",
+  "released": "2026-12-04",
+  "request": {
+    "bytes": 43675,
+    "sha256": "99c16b077b0b9a7a2a274d923c55bacaaceeff9e8b65180abcaab5a994b17c81"
+  },
+  "tool_result_parts": 0,
+  "version": "0.174.0"
+}

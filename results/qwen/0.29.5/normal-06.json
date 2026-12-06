@@ -1,0 +1,47 @@
+{
+  "after": "error",
+  "client": "qwen",
+  "copy_shapes": {
+    "structured": 0,
+    "text": 0
+  },
+  "date": "2026-12-06",
+  "deps": {},
+  "events": [
+    "list:first",
+    "list:second",
+    "call:both",
+    "call:notice",
+    "call:structured_only",
+    "call:mismatch",
+    "call:error"
+  ],
+  "instructions": {
+    "bytes": 14839,
+    "sha256": "aae4d5f231f0a21a0e8f36bd6e3bcdd45d5e26eaa5465a055ca4038231877f2b"
+  },
+  "markers": {
+    "E1": 1
+  },
+  "mode": "normal",
+  "node": "v24.20.0",
+  "offered": [
+    "both",
+    "error",
+    "mismatch",
+    "notice",
+    "structured_only",
+    "tool_a",
+    "tool_page_two"
+  ],
+  "platform": "Darwin",
+  "protocol": "chat",
+  "provider_api": "OpenAI Chat Completions",
+  "released": "2026-12-06",
+  "request": {
+    "bytes": 35039,
+    "sha256": "b241fec27640229a4a5bf94341032d67c466cf4628dbdf78a9d35f2b9b3fd819"
+  },
+  "tool_result_parts": 1,
+  "version": "0.29.5"
+}

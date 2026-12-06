@@ -1,0 +1,61 @@
+{
+  "cells": {
+    "copies": {
+      "date": "2026-12-06",
+      "source": "opencode/1.19.6/normal-02.json",
+      "state": "present",
+      "value": "text\u00d71 + structured\u00d70",
+      "version": "1.19.6"
+    },
+    "empty_cursor": {
+      "date": "2026-12-06",
+      "source": "opencode/1.19.6/empty-01.json",
+      "state": "present",
+      "value": "followed",
+      "version": "1.19.6"
+    },
+    "error": {
+      "date": "2026-12-06",
+      "source": "opencode/1.19.6/normal-06.json",
+      "state": "present",
+      "value": "yes",
+      "version": "1.19.6"
+    },
+    "mismatch": {
+      "date": "2026-12-06",
+      "source": "opencode/1.19.6/normal-05.json",
+      "state": "present",
+      "value": "text",
+      "version": "1.19.6"
+    },
+    "notice": {
+      "date": "2026-12-06",
+      "source": "opencode/1.19.6/normal-03.json",
+      "state": "present",
+      "value": "yes",
+      "version": "1.19.6"
+    },
+    "page_two": {
+      "date": "2026-12-06",
+      "source": "opencode/1.19.6/normal-01.json",
+      "state": "present",
+      "value": "yes",
+      "version": "1.19.6"
+    },
+    "structured_only": {
+      "date": "2026-12-06",
+      "source": "opencode/1.19.6/normal-04.json",
+      "state": "present",
+      "value": "yes",
+      "version": "1.19.6"
+    }
+  },
+  "client": "opencode",
+  "date": "2026-12-06",
+  "deps": {},
+  "node": "v26.13.0",
+  "provider_api": "OpenAI Chat Completions",
+  "released": "2026-11-17",
+  "source": "loopback provider request",
+  "version": "1.19.6"
+}

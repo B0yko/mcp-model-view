@@ -1,16 +1,22 @@
 {
   "after": null,
   "client": "gemini",
+  "copy_shapes": {
+    "structured": 0,
+    "text": 0
+  },
   "date": "2026-12-06",
+  "deps": {},
   "events": [
     "list:first"
   ],
   "instructions": {
     "bytes": 23719,
-    "sha256": "76c151762749940269c20ae28f76a2ef1bb0fb8b02dd0d149736a84b93181235"
+    "sha256": "113f5091a538a74ff4d899d1ce375397388b604abbd45c6c066e16fe14949c1c"
   },
   "markers": {},
   "mode": "empty",
+  "node": "v24.20.0",
   "offered": [
     "both",
     "error",
@@ -21,9 +27,11 @@
   ],
   "platform": "Darwin",
   "protocol": "gemini",
+  "provider_api": "Gemini generateContent",
+  "released": "2026-12-02",
   "request": {
     "bytes": 33943,
-    "sha256": "aff29b5378fcc4568dc906d1bc5b70e0fe523dab097289c929053229a04871c3"
+    "sha256": "6f057844975c8a6ba24e6e95c1cfa1ec9f7c361bf6912a93f730f135a720dd76"
   },
   "tool_result_parts": 0,
   "version": "0.72.0"

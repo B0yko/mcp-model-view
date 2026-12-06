@@ -4,7 +4,7 @@
       "date": "2026-12-06",
       "source": "claude-code/2.1.337/normal-02.json",
       "state": "present",
-      "value": "1",
+      "value": "text\u00d71 + structured\u00d70",
       "version": "2.1.337"
     },
     "empty_cursor": {
@@ -52,6 +52,10 @@
   },
   "client": "claude-code",
   "date": "2026-12-06",
+  "deps": {},
+  "node": "v24.20.0",
+  "provider_api": "Anthropic Messages",
+  "released": "2026-12-04",
   "source": "loopback provider request",
   "version": "2.1.337"
 }
