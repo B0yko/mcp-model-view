@@ -167,6 +167,22 @@ def test_deterministic_with_per_turn_ids(protocol):
     assert first != reply(protocol, MODEL, True, TOOL, 8)
 
 
+def test_responses_view_namespace_survives_sse():
+    from mcp_model_view.filter import offered
+
+    group = {
+        "type": "namespace",
+        "name": "mcp__view",
+        "tools": [{"name": "both", "type": "function"}],
+    }
+    tools = offered({"tools": [dict(group, name="other"), group]})
+    obj, events = unpack("responses", tools["both"])
+    for item in (obj["output"][0], events[2]["item"], events[-2]["item"]):
+        assert (item["namespace"], item["name"]) == ("mcp__view", "both")
+    with pytest.raises(ValueError, match="ambiguous"):
+        offered({"tools": [group, group]})
+
+
 def test_unknown_protocol_is_not_silently_served_as_chat():
     with pytest.raises(ValueError, match="unsupported model protocol"):
         reply("unknown", MODEL, False, None, 1)

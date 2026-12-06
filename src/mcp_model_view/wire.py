@@ -28,6 +28,8 @@ def _responses(model: str, stream: bool, tool: str | None, seq: int) -> Reply:
             "arguments": "{}",
             "status": "completed",
         }
+        if tool.startswith("mcp__view::"):
+            item["namespace"], item["name"] = tool.split("::", 1)
     else:
         item = {
             "type": "message",

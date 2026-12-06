@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 PACKAGE = "@openai/codex"
-VERSION = "0.101.0"
+VERSION = "0.174.0"
 BIN = "codex"
 
 
@@ -40,6 +40,8 @@ stream_max_retries = 0
 command = {quote(fixture[0])}
 args = {quote(fixture[1:])}
 required = true
+# exec cannot prompt; approve calls only to this synthetic, local server.
+default_tools_approval_mode = "approve"
 [projects.{quote(str((home / "work").resolve()))}]
 trust_level = "trusted"
 [features]

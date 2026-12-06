@@ -7,13 +7,12 @@ name = "view-hosts"
 version = "0.1.0"
 requires-python = ">=3.11"
 description = "Optional scripted hosts for the mcp-model-view fixture"
-dependencies = ["mcp==1.30.0"]
+dependencies = ["mcp==1.30.0", "packaging>=24.2"]
 
 [project.optional-dependencies]
 langchain = ["langchain-mcp-adapters==0.3.2", "langchain-openai==1.8.7"]
 agents = ["openai-agents==0.26.2"]
 
 [project.scripts]
-view-host-python = "view_hosts:python_sdk"
 view-host-langchain = "view_hosts:langchain"
 view-host-agents = "view_hosts:agents"

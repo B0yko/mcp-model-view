@@ -8,7 +8,7 @@ import pytest
 
 from mcp_model_view.adapters import _sdk, claude_code, pi
 
-HOSTS = ("mcp_python", "mcp_typescript", "langchain", "openai_agents")
+HOSTS = ("langchain", "openai_agents")
 ENDPOINT = "http://127.0.0.1:12345"
 FIXTURE = ["/test/fixture python", "-m", "test_fixture", "argument with spaces"]
 

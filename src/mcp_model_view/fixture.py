@@ -12,7 +12,7 @@ from mcp_model_view.cases import TOOLS, payload
 
 
 def make_server(mode: str, audit: Path) -> Server:
-    server = Server("model-view", version="0.1.0")
+    server = Server("model-view", version="0.1.1")
     listings = 0
 
     def note(event: str) -> None:

@@ -3,6 +3,6 @@
   "private": true,
   "version": "0.1.0",
   "dependencies": {
-    "opencode-ai": "1.2.27"
+    "opencode-ai": "1.19.6"
   }
 }

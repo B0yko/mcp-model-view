@@ -12,15 +12,35 @@ def digest(value: Any) -> dict:
     return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
 
 
+# Whole names only: a built-in like read_error is not view's error tool.
+_VIEW_PREFIXES = ("mcp__view__", "mcp_view_", "view__", "view_", "view.", "view/")
+_ALIASES = {prefix + k: k for k in TOOLS for prefix in ("", *_VIEW_PREFIXES)}
+
+
 def offered(body: dict) -> dict[str, str]:
-    """Return canonical -> on-wire names. Only canonical names survive capture."""
-    names = {}
+    """Choose a single view-qualified declaration, falling back to an exact bare name."""
+    matches: dict[str, list[str]] = {}
     for group in body.get("tools", []):
+        if group.get("type") == "namespace":
+            if group.get("name") == "mcp__view":
+                for item in group.get("tools", []):
+                    name = item.get("name")
+                    if item.get("type") == "function" and name in TOOLS:
+                        # Internal descriptor, never persisted. Preserve Responses' namespace.
+                        matches.setdefault(name, []).append("mcp__view::" + name)
+            continue
         for item in group.get("functionDeclarations", group.get("function_declarations", [group])):
-            name = item.get("function", item).get("name", "")
-            for k in TOOLS:
-                if name == k or name.endswith(("_" + k, "." + k, "/" + k)):
-                    names[k] = name
+            if item.get("type", "function") != "function":
+                continue
+            name = item.get("function", item).get("name")
+            if name in _ALIASES:
+                matches.setdefault(_ALIASES[name], []).append(name)
+    names = {}
+    for k, options in matches.items():
+        preferred = [name for name in options if name != k] or options
+        if len(preferred) != 1:
+            raise ValueError("ambiguous fixture tool")
+        names[k] = preferred[0]
     return names
 
 
@@ -57,9 +77,35 @@ def parts(body: dict, expected: tuple[int, str] | None = None) -> list:
     return outputs
 
 
+def _copy_shapes(outputs: list, total: int) -> dict[str, int]:
+    """Classify B1 at the provider boundary. Never decode JSON embedded in a string."""
+    marker = MARKS["B1"]
+    text = structured = 0
+    stack = list(outputs)
+    while stack:
+        part = stack.pop()
+        if isinstance(part, dict):
+            for key, value in part.items():
+                if key == "marker" and value == marker:
+                    structured += 1
+                else:
+                    stack.append(value)
+        elif isinstance(part, list):
+            stack.extend(part)
+        elif isinstance(part, str):
+            text += part.count(marker)
+    if text + structured != total:
+        # For example, a marker used as a property name is neither measured shape.
+        raise ValueError("unclassified copy marker")
+    return {"text": text, "structured": structured}
+
+
 def project(body: dict, expected: tuple[int, str] | None = None) -> dict:
     outputs = parts(body, expected)
+    if any(part is None for part in outputs):
+        raise ValueError("missing tool result payload")
     text = json.dumps(outputs, ensure_ascii=False)
+    markers = {k: text.count(v) for k, v in MARKS.items() if v in text}
     sys_fields = [
         body[k]
         for k in ("system", "instructions", "systemInstruction", "system_instruction")
@@ -76,5 +122,6 @@ def project(body: dict, expected: tuple[int, str] | None = None) -> dict:
         "instructions": digest(sys_fields),
         "offered": sorted(offered(body)),
         "tool_result_parts": len(outputs),
-        "markers": {k: text.count(v) for k, v in MARKS.items() if v in text},
+        "markers": markers,
+        "copy_shapes": _copy_shapes(outputs, markers.get("B1", 0)),
     }

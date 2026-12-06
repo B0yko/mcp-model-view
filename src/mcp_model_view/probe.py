@@ -16,6 +16,13 @@ def audit_events(path: Path) -> list[str]:
     return [s for s in path.read_text().splitlines() if s in allowed][:32] if path.exists() else []
 
 
+def _unique_object(pairs: list[tuple]) -> dict:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate request key")
+    return obj
+
+
 class Probe:
     def __init__(self, mode: str, audit: Path):
         self.mode = mode
@@ -28,6 +35,9 @@ class Probe:
         self.errors: list[str] = []
 
     def turn(self, body: dict, protocol: str) -> tuple[str | None, int]:
+        if self.records and self.pending is None:
+            # This phase has ended; never persist an unrelated or repeated final request.
+            return None, 90
         names = offered(body)
         record = project(body, self.expected)
         events = audit_events(self.audit)
@@ -37,23 +47,23 @@ class Probe:
             return None, 90
         if not (names or self.pending and record["tool_result_parts"]):
             return None, 90
-        record.update(protocol=protocol, events=events, after=None)
-        if self.pending:
-            if "call:" + self.pending not in events:
-                raise ValueError(f"fixture did not execute {self.pending}")
-            record["after"] = self.pending
-            self.measured.add(self.pending)
-        self.records.append(record)
-        if len(self.records) > 16:
-            raise ValueError("request budget reached")
-        self.pending = (
-            next((k for k in CASES if k not in self.measured), None)
+        if self.pending and "call:" + self.pending not in events:
+            raise ValueError(f"fixture did not execute {self.pending}")
+        following = (
+            next((k for k in CASES if k != self.pending and k not in self.measured), None)
             if self.mode == "normal"
             else None
         )
-        if self.pending and self.pending not in names:
-            raise ValueError(f"fixture tool not offered: {self.pending}")
-        tool = names.get(self.pending)
+        if following and following not in names:
+            raise ValueError(f"fixture tool not offered: {following}")
+        if len(self.records) >= 16:
+            raise ValueError("request budget reached")
+        record.update(protocol=protocol, events=events, after=self.pending)
+        self.records.append(record)
+        if self.pending:
+            self.measured.add(self.pending)
+        self.pending = following
+        tool = names.get(following)
         self.expected = (len(self.records), tool) if tool else None
         return tool, len(self.records)
 
@@ -92,10 +102,15 @@ def endpoint(probe: Probe) -> ThreadingHTTPServer:
                 self.send_bytes(404, "application/json", b"{}")
                 return
             try:
+                encodings = ",".join(self.headers.get_all("Transfer-Encoding", []))
+                if "chunked" in {e.strip().lower() for e in encodings.split(",")}:
+                    raise ValueError("chunked body unsupported")
                 size = int(self.headers.get("Content-Length", 0))
                 if not 0 < size <= 8_388_608:
                     raise ValueError("body size")
                 raw = self.rfile.read(size)
+                if len(raw) != size:
+                    raise ValueError("incomplete request body")
                 if self.headers.get("Content-Encoding") == "gzip":
                     import io
 
@@ -103,7 +118,7 @@ def endpoint(probe: Probe) -> ThreadingHTTPServer:
                         raw = file.read(8_388_609)
                     if len(raw) > 8_388_608:
                         raise ValueError("expanded size")
-                body = json.loads(raw)
+                body = json.loads(raw, object_pairs_hook=_unique_object)
                 with probe.lock:
                     tool, seq = probe.turn(body, protocol)
                 stream = bool(body.get("stream")) or path.endswith(":streamGenerateContent")
@@ -116,6 +131,12 @@ def endpoint(probe: Probe) -> ThreadingHTTPServer:
                 # Only expose fixed local diagnostic strings; parser errors may contain input.
                 msg = str(exc)
                 if msg in {
+                    "chunked body unsupported",
+                    "duplicate request key",
+                    "incomplete request body",
+                    "ambiguous fixture tool",
+                    "missing tool result payload",
+                    "unclassified copy marker",
                     *(f"fixture did not execute {n}" for n in CASES),
                     *(f"fixture tool not offered: {n}" for n in CASES),
                 }:

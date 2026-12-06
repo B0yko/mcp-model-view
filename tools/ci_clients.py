@@ -2,40 +2,40 @@
 
 import argparse
 import json
-import os
-import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
+from urllib.request import urlopen
 
 from install_client import install as install_native
 
-from mcp_model_view.matrix import HOSTS, read_rows
+from mcp_model_view.matrix import read_rows
+from mcp_model_view.provenance import release
 from mcp_model_view.runner import CLIENTS, COLUMNS, adapter, run
 
-NATIVE = [c for c in CLIENTS if c not in HOSTS and c != "claude-code"]
+EXTRAS = {"langchain": "langchain", "openai-agents": "agents"}
+NATIVE = [c for c in CLIENTS if c not in EXTRAS and c != "claude-code"]
+
+
+def published(name: str, pin: str) -> str:
+    version, day, registry = release(name)
+    if pin == version:
+        return day
+    # Manual drift runs resolve this before the network namespace is closed.
+    with urlopen(registry, timeout=30) as resp:
+        stamp = json.load(resp)["time"][pin]
+    return datetime.fromisoformat(stamp).astimezone(timezone.utc).date().isoformat()
 
 
 def install(root: Path, latest: bool) -> None:
     root.mkdir(exist_ok=True, parents=True)
-    env = {
-        "PATH": os.environ["PATH"],
-        "HOME": str(root),
-        "npm_config_cache": os.environ.get("MODEL_VIEW_NPM_CACHE", str(root / "npm-cache")),
-        "CI": "1",
-    }
-    pins = {name: install_native(name, root / name, latest) for name in NATIVE}
-    if not latest:
-        ts = root / "ts"
-        shutil.copytree("hosts/typescript", ts, ignore=shutil.ignore_patterns("node_modules"))
-        subprocess.run(
-            ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
-            cwd=ts,
-            env=env,
-            check=True,
-        )
-        pins["mcp-typescript"] = [adapter("mcp-typescript").VERSION, str(ts / "host.mjs")]
-        py = root / "sdk-env"
+    pins = {}
+    for name in NATIVE:
+        pin, path = install_native(name, root / name, latest)
+        pins[name] = (pin, path, published(name, pin))
+    for name, extra in (() if latest else EXTRAS.items()):
+        py = root / name
         subprocess.run(["uv", "venv", "--python", sys.executable, str(py)], check=True)
         subprocess.run(
             [
@@ -46,13 +46,12 @@ def install(root: Path, latest: bool) -> None:
                 str(py / "bin/python"),
                 "-c",
                 "hosts/python/constraints.txt",
-                "./hosts/python[langchain,agents]",
+                f"./hosts/python[{extra}]",
             ],
             check=True,
         )
-        for name in ("mcp-python", "openai-agents", "langchain"):
-            a = adapter(name)
-            pins[name] = [a.VERSION, str(py / "bin" / a.BIN)]
+        a = adapter(name)
+        pins[name] = (a.VERSION, str(py / "bin" / a.BIN), published(name, a.VERSION))
     (root / "manifest.json").write_text(json.dumps(pins))
 
 
@@ -61,9 +60,9 @@ def measure(root: Path, latest: bool) -> None:
     pins = json.loads((root / "manifest.json").read_text())
     baseline = {(r["client"], r["version"]): r for r in read_rows(Path("results"))}
     problems = []
-    for name, (pin, path) in pins.items():
+    for name, (pin, path, released) in pins.items():
         try:
-            row = run(name, path, out, 100, pin)
+            row = run(name, path, out, 100, pin, released=released)
             if not latest:
                 before = baseline[name, pin]
                 for col in COLUMNS:

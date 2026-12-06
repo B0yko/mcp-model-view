@@ -20,6 +20,7 @@ def test_codex_config_round_trip(tmp_path: Path):
     assert provider["env_key"] in env
     server = conf["mcp_servers"]["view"]
     assert [server["command"], *server["args"]] == FIXTURE
+    assert server["default_tools_approval_mode"] == "approve"
     assert conf["analytics"]["enabled"] is False
     assert env["HOME"] == str(tmp_path)
     assert cmd[0] == codex.BIN and cmd[-1] == "probe"

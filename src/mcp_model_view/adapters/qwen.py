@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 PACKAGE = "@qwen-code/qwen-code"
-VERSION = "0.29.4"
+VERSION = "0.29.5"
 BIN = "qwen"
 
 

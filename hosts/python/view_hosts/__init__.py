@@ -5,14 +5,35 @@ import json
 import re
 import sys
 from collections.abc import Awaitable, Callable
-from http.client import HTTPConnection
-from importlib.metadata import version
+from importlib.metadata import distributions, version
 from pathlib import Path
+
+from packaging.utils import InvalidName, canonicalize_name
+from packaging.version import InvalidVersion, Version
+
+
+def _environment() -> dict[str, str]:
+    """Installed wheel metadata only; never export locations, direct URLs or local build labels."""
+    result = {}
+    for dist in distributions():
+        try:
+            name = canonicalize_name(dist.metadata["Name"], validate=True)
+            ver = dist.version
+            parsed = Version(ver)
+        except (InvalidName, InvalidVersion, TypeError, KeyError):
+            raise ValueError("invalid distribution metadata in host environment") from None
+        if parsed.local is not None or name in result:
+            raise ValueError("local build label or duplicate distribution in host environment")
+        result[name] = str(parsed)
+    return result
 
 
 def _main(distribution: str, run: Callable[[dict], Awaitable[None]]) -> None:
     if sys.argv[1:] == ["--version"]:
         print(version(distribution))
+        return
+    if sys.argv[1:] == ["--environment"]:
+        print(json.dumps(_environment(), sort_keys=True, separators=(",", ":")))
         return
     if len(sys.argv) != 2:
         raise SystemExit("expected a generated local host configuration")
@@ -20,82 +41,6 @@ def _main(distribution: str, run: Callable[[dict], Awaitable[None]]) -> None:
     if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", cfg["endpoint"]):
         raise SystemExit("expected a loopback mock endpoint")
     asyncio.run(run(cfg))
-
-
-def _chat(cfg: dict, messages: list[dict], tools: list[dict]) -> dict:
-    # HTTPConnection neither uses proxies nor follows redirects.
-    client = HTTPConnection("127.0.0.1", int(cfg["endpoint"].rsplit(":", 1)[1]), timeout=10)
-    try:
-        client.request(
-            "POST",
-            "/v1/chat/completions",
-            json.dumps(
-                {
-                    "model": "fixture",
-                    "messages": messages,
-                    "tools": tools,
-                }
-            ),
-            {"Content-Type": "application/json", "Authorization": "Bearer dummy"},
-        )
-        response = client.getresponse()
-        if response.status != 200:
-            raise RuntimeError(f"mock returned HTTP {response.status}")
-        return json.load(response)["choices"][0]["message"]
-    finally:
-        client.close()
-
-
-async def _python(cfg: dict) -> None:
-    from mcp import ClientSession, StdioServerParameters
-    from mcp.client.stdio import stdio_client
-
-    async with (
-        stdio_client(StdioServerParameters(**cfg["view"])) as streams,
-        ClientSession(*streams) as session,
-    ):
-        await session.initialize()
-        tools, seen, cursor = [], set(), None
-        while True:
-            page = await session.list_tools(cursor=cursor)
-            for tool in page.tools:
-                tools.append(
-                    {
-                        "type": "function",
-                        "function": {
-                            "name": tool.name,
-                            "description": tool.description or "",
-                            "parameters": tool.inputSchema,
-                        },
-                    }
-                )
-            cursor = page.nextCursor
-            if cursor is None:
-                break
-            if cursor in seen or len(seen) >= 8:
-                raise RuntimeError("repeated cursor or fixture pagination budget exceeded")
-            seen.add(cursor)
-        messages = [{"role": "user", "content": cfg["prompt"]}]
-        for _ in range(8):
-            reply = _chat(cfg, messages, tools)
-            if not reply.get("tool_calls"):
-                return
-            (call,) = reply["tool_calls"]
-            function = call["function"]
-            if function["name"] not in {t["function"]["name"] for t in tools}:
-                raise ValueError("mock requested an unlisted tool")
-            result = await session.call_tool(function["name"], json.loads(function["arguments"]))
-            messages.extend(
-                [
-                    reply,
-                    {
-                        "role": "tool",
-                        "tool_call_id": call["id"],
-                        "content": result.model_dump_json(by_alias=True, exclude_none=True),
-                    },
-                ]
-            )
-        raise RuntimeError("fixture turn budget exceeded")
 
 
 async def _langchain(cfg: dict) -> None:
@@ -141,10 +86,6 @@ async def _agents(cfg: dict) -> None:
         await Runner.run(
             agent, cfg["prompt"], max_turns=8, run_config=RunConfig(tracing_disabled=True)
         )
-
-
-def python_sdk() -> None:
-    _main("mcp", _python)
 
 
 def langchain() -> None:

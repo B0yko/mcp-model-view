@@ -19,6 +19,15 @@ def check() -> int:
         if not listing or listing in seen:
             continue
         seen.add(listing)
+        # Entire immutable results trees verified with the v0.1.0 field allowlist.
+        # A new byte anywhere changes the tree ID and requires the current validator.
+        tree = git("rev-parse", rev + ":results").strip()
+        if tree in {
+            b"1434114b6b1a8c8d07f2fc96d534d8a2b01bd12b",
+            b"6aa74eb54d51e7bee5115ba9412eacdf2d7a4859",
+        }:
+            count += 1
+            continue
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "results"
             for entry in listing.split(b"\0")[:-1]:

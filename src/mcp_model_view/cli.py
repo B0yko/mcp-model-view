@@ -17,10 +17,18 @@ def main() -> None:
     measure.add_argument("--out", type=Path, default=Path("captures"))
     measure.add_argument("--timeout", type=int, default=90, help="per-invocation seconds")
     measure.add_argument("--expect-version", help="verify a different pin (manual drift run)")
+    measure.add_argument("--released", help="UTC registry publication date for a different version")
     args = parser.parse_args()
     try:
         if args.command == "run":
-            row = run(args.client, args.bin, args.out, args.timeout, args.expect_version)
+            row = run(
+                args.client,
+                args.bin,
+                args.out,
+                args.timeout,
+                args.expect_version,
+                released=args.released,
+            )
             print(
                 f"{row['client']} {row['version']}  "
                 + "  ".join(f"{k}={c['value']}" for k, c in row["cells"].items())

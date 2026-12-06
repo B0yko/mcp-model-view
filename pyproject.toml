@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcp-model-view"
-version = "0.1.0"
+version = "0.1.1"
 description = "Model view of an MCP tool call, per client version: result copies, text notices and page-two tools."
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -33,6 +33,7 @@ packages = ["src/mcp_model_view"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "results" = "mcp_model_view/data"
+"hosts/python/constraints.txt" = "mcp_model_view/host-constraints.txt"
 
 [tool.ruff]
 line-length = 100

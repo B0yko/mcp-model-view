@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 PACKAGE = "opencode-ai"
-VERSION = "1.2.27"
+VERSION = "1.19.6"
 BIN = "opencode"
 
 
@@ -32,9 +32,6 @@ def configure(
         "snapshot": False,
     }
     (config_dir / "opencode.json").write_text(json.dumps(config), encoding="utf-8")
-    # At this pin an empty, writable global config dir triggers a Bun plugin install
-    # even with default plugins disabled. Use its supported read-only config path.
-    config_dir.chmod(0o555)
     return [BIN, "run", "--title", "model-view", prompt], {
         "HOME": str(home),
         "XDG_CONFIG_HOME": str(xdg),

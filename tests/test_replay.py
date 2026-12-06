@@ -17,7 +17,32 @@ def test_cli_replays_exact_readme():
 
 def test_all_cells_resolve_and_reproduce():
     rows = read_rows(data_path())
-    assert {"gemini", "qwen", "opencode"} <= {r["client"] for r in rows}
+    assert {r["client"] for r in rows} == {
+        "codex",
+        "opencode",
+        "claude-code",
+        "gemini",
+        "pi",
+        "qwen",
+        "langchain",
+        "openai-agents",
+    }
+
+
+def test_library_evidence_carries_resolved_dependencies_and_provider():
+    root = data_path()
+    row = next(r for r in read_rows(root) if r["client"] == "langchain")
+    rec = json.loads((root / row["cells"]["notice"]["source"]).read_text())
+    assert rec["deps"] == row["deps"] and {
+        "mcp",
+        "openai",
+        "langchain-openai",
+        "langchain-core",
+    } <= set(rec["deps"])
+    assert rec["provider_api"] == "OpenAI Chat Completions" and rec["released"] <= rec["date"]
+    rec["deps"]["arbitrary-free-text"] = "0.1.0"
+    with pytest.raises(ValueError, match="dependency metadata"):
+        validate_record(rec)
 
 
 def test_project_refuses_unsafe_record():

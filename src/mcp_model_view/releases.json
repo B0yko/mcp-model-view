@@ -1,0 +1,8 @@
+{
+  "claude-code": {"version": "2.1.337", "released": "2026-12-04", "registry": "https://registry.npmjs.org/@anthropic-ai%2Fclaude-code"},
+  "codex": {"version": "0.174.0", "released": "2026-12-04", "registry": "https://registry.npmjs.org/@openai%2Fcodex"},
+  "gemini": {"version": "0.72.0", "released": "2026-12-02", "registry": "https://registry.npmjs.org/@google%2Fgemini-cli"},
+  "opencode": {"version": "1.19.6", "released": "2026-11-17", "registry": "https://registry.npmjs.org/opencode-ai"},
+  "pi": {"version": "1.8.0", "released": "2026-12-03", "registry": "https://registry.npmjs.org/@earendil-works%2Fpi-coding-agent"},
+  "qwen": {"version": "0.29.5", "released": "2026-12-06", "registry": "https://registry.npmjs.org/@qwen-code%2Fqwen-code"}
+}

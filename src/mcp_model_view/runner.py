@@ -18,6 +18,7 @@ from pathlib import Path
 
 from .cases import CASES
 from .probe import Probe, endpoint
+from .provenance import APIS, HOSTS, check_deps, release_date
 
 CLIENTS = (
     "codex",
@@ -26,8 +27,6 @@ CLIENTS = (
     "gemini",
     "pi",
     "claude-code",
-    "mcp-python",
-    "mcp-typescript",
     "langchain",
     "openai-agents",
 )
@@ -186,6 +185,30 @@ def phase(
             )
             if not re.search(r"(?<![\w.])" + re.escape(expected) + r"(?![\w.\-])", output):
                 raise ValueError(f"installed version does not match expected {expected}")
+            deps = (
+                json.loads(
+                    execute(
+                        [str(binary), "--environment"],
+                        home,
+                        env,
+                        30,
+                        server.server_port,
+                        version=True,
+                    )
+                )
+                if name in HOSTS
+                else {}
+            )
+            check_deps(name, deps)
+            node = (
+                None
+                if name in HOSTS
+                else execute(
+                    ["node", "--version"], home, env, 15, server.server_port, version=True
+                ).strip()
+            )
+            if node is not None and not re.fullmatch(r"v\d+\.\d+\.\d+", node):
+                raise ValueError("invalid Node version")
             execute([str(binary), *args], home, env, timeout, server.server_port)
         except ValueError as exc:
             from .probe import audit_events
@@ -203,13 +226,25 @@ def phase(
             raise ValueError(
                 f"{name} {mode}: incomplete; observed {sorted(probe.measured)}; requests={len(probe.records)}, fixture={audit_events(audit)}, mock={probe.errors[:3]}"
             )
+        for record in probe.records:
+            record.update(deps=deps, provider_api=APIS[record["protocol"]], node=node)
         return expected, probe.records
 
 
 def values(case: str, record: dict) -> dict[str, str]:
     m = record["markers"]
     if case == "both":
-        return {"copies": str(m.get("T1", 0) + m.get("S1", 0))}
+        shapes = record.get("copy_shapes")
+        if (
+            not isinstance(shapes, dict)
+            or shapes.keys() != {"text", "structured"}
+            or any(type(n) is not int or n < 0 for n in shapes.values())
+            or sum(shapes.values()) != m.get("B1", 0)
+            or "T1" in m
+            or "S1" in m
+        ):
+            raise ValueError("missing or inconsistent copy shape evidence")
+        return {"copies": f"text×{shapes['text']} + structured×{shapes['structured']}"}
     if case == "mismatch":
         return {
             "mismatch": {
@@ -219,6 +254,8 @@ def values(case: str, record: dict) -> dict[str, str]:
                 (True, True): "both",
             }[bool(m.get("M1")), bool(m.get("M2"))]
         }
+    if case == "notice" and not (m.get("N1") or m.get("N2")):
+        raise ValueError("missing N2 notice control")
     if case in ("notice", "structured_only", "error"):
         return {
             case: "yes"
@@ -234,7 +271,7 @@ def values(case: str, record: dict) -> dict[str, str]:
 
 
 def cell_state(col: str, value: str) -> str:
-    if value in ("0", "no", "neither", "stopped"):
+    if value in ("text×0 + structured×0", "no", "neither", "stopped"):
         return "absent"
     return "mixed" if col == "mismatch" and value == "both" else "present"
 
@@ -244,7 +281,15 @@ def dump(path: Path, value: dict) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
 
 
-def run(name: str, exe: str | None, out: Path, timeout: int, expected: str | None = None) -> dict:
+def run(
+    name: str,
+    exe: str | None,
+    out: Path,
+    timeout: int,
+    expected: str | None = None,
+    *,
+    released: str | None = None,
+) -> dict:
     if importlib.util.find_spec("mcp") is None:
         raise ValueError(
             "capture needs the MCP fixture dependency; run uv sync --locked in the checkout"
@@ -264,6 +309,7 @@ def run(name: str, exe: str | None, out: Path, timeout: int, expected: str | Non
         "client": name,
         "version": version,
         "date": date,
+        "released": release_date(name, version, released),
         "source": "loopback provider request",
         "cells": {},
     }
@@ -272,8 +318,12 @@ def run(name: str, exe: str | None, out: Path, timeout: int, expected: str | Non
         _, records = phase(name, binary, mode, timeout, version)
         for idx, record in enumerate(records):
             ref = f"{name}/{version}/{mode}-{idx + 1:02d}.json"
+            for field in ("deps", "provider_api", "node"):
+                if row.setdefault(field, record[field]) != record[field]:
+                    raise ValueError("capture environment changed between requests")
             captures[ref] = dict(
                 record,
+                released=row["released"],
                 client=name,
                 version=version,
                 mode=mode,

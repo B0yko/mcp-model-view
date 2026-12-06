@@ -8,10 +8,16 @@ from datetime import date
 from pathlib import Path
 
 from .cases import CASES, MARKS, TOOLS
+from .provenance import APIS, HOSTS, check_deps, release, release_date
 from .runner import CLIENTS, COLUMNS, cell_state, values
 
 LABELS = ("copies", "notice", "structured only", "page two", "empty cursor", "error", "mismatch")
-HOSTS = {"mcp-python", "mcp-typescript", "openai-agents", "langchain"}
+META = {"released", "node", "deps", "provider_api"}
+FOOTNOTES = {
+    "claude-code": ("1", "Bare mode, tool search disabled."),
+    "pi": ("2", "Direct MCP exposure rather than codemode."),
+    "qwen": ("3", "Tools always loaded rather than deferred discovery."),
+}
 
 
 def data_path() -> Path:
@@ -40,6 +46,26 @@ def identity(obj: dict) -> None:
         "invalid client identity",
     )
     require(date.fromisoformat(obj["date"]).isoformat() == obj["date"], "invalid date")
+    require(
+        isinstance(obj["released"], str) and obj["released"] <= obj["date"],
+        "invalid publication date",
+    )
+    release_date(obj["client"], obj["version"], obj["released"])
+    check_deps(obj["client"], obj["deps"])
+    require(obj["provider_api"] in APIS.values(), "invalid provider API")
+    if obj["client"] in HOSTS:
+        package = "langchain-mcp-adapters" if obj["client"] == "langchain" else "openai-agents"
+        require(
+            obj["deps"].get(package) == obj["version"]
+            and obj["node"] is None
+            and obj["provider_api"] == APIS["chat"],
+            "invalid library environment",
+        )
+    else:
+        require(
+            isinstance(obj["node"], str) and bool(re.fullmatch(r"v\d+\.\d+\.\d+", obj["node"])),
+            "invalid Node version",
+        )
 
 
 def validate_record(rec: dict) -> None:
@@ -59,6 +85,8 @@ def validate_record(rec: dict) -> None:
             "events",
             "mode",
             "platform",
+            "copy_shapes",
+            *META,
         },
         "unexpected capture fields",
     )
@@ -80,6 +108,17 @@ def validate_record(rec: dict) -> None:
         "unknown fixture label",
     )
     require(all(type(n) is int and n > 0 for n in rec["markers"].values()), "invalid marker count")
+    shapes = rec["copy_shapes"]
+    require(
+        isinstance(shapes, dict)
+        and set(shapes) == {"text", "structured"}
+        and all(type(n) is int and n >= 0 for n in shapes.values())
+        and sum(shapes.values()) == rec["markers"].get("B1", 0),
+        "invalid copy-shape evidence",
+    )
+    require(
+        APIS.get(rec["protocol"]) == rec["provider_api"], "provider API disagrees with wire format"
+    )
     require(
         type(rec["tool_result_parts"]) is int and rec["tool_result_parts"] >= 0,
         "invalid result count",
@@ -109,7 +148,7 @@ def read_rows(root: Path) -> list[dict]:
         row = load(path)
         identity(row)
         require(
-            set(row) == {"client", "version", "date", "source", "cells"}
+            set(row) == {"client", "version", "date", "source", "cells", *META}
             and row["source"] == "loopback provider request",
             "unknown row fields",
         )
@@ -134,7 +173,7 @@ def read_rows(root: Path) -> list[dict]:
             rec = load(root / ref)
             validate_record(rec)
             require(
-                all(row[k] == rec[k] for k in ("client", "version", "date"))
+                all(row[k] == rec[k] for k in ("client", "version", "date", *META))
                 and cell["date"] == row["date"]
                 and cell["version"] == row["version"],
                 "identity mismatch",
@@ -175,21 +214,21 @@ def demo(root: Path) -> str:
         "client@version | " + " | ".join(LABELS),
     ]
     for r in rows:
-        name = r["client"] + (" (host)" if r["client"] in HOSTS else "")
-        lines.append(
-            f"{name}@{r['version']} | " + " | ".join(r["cells"][k]["value"] for k in COLUMNS)
+        name = f"{r['client']}@{r['version']}" + (
+            " (MCP SDK v1 path)" if r["client"] in HOSTS else ""
         )
+        lines.append(f"{name} | " + " | ".join(r["cells"][k]["value"] for k in COLUMNS))
     row = next(
-        (r for r in rows if r["client"] not in HOSTS and r["cells"]["copies"]["value"] == "2"),
+        (
+            r
+            for r in rows
+            if r["client"] not in HOSTS
+            and sum(load(root / r["cells"]["copies"]["source"])["copy_shapes"].values()) > 1
+        ),
         rows[0],
     )
     ref = row["cells"]["copies"]["source"]
-    rec = load(root / ref)
-    lines.append(
-        f"{row['client']} both: "
-        + ", ".join(f"{k}={rec['markers'].get(k, 0)}" for k in ("T1", "S1"))
-        + f" ({ref})"
-    )
+    lines.append(f"{row['client']} identical fallback: {row['cells']['copies']['value']} ({ref})")
     return "\n".join(lines)
 
 
@@ -197,22 +236,35 @@ def table(rows: list[dict], prefix: str) -> str:
     lines = [
         "As of " + max(r["date"] for r in rows) + ". Each linked value is a captured request.",
         "",
-        "| Client and version | " + " | ".join(LABELS) + " |",
-        "|---" * (1 + len(COLUMNS)) + "|",
+        "| Client and version | Released (UTC) | " + " | ".join(LABELS) + " |",
+        "|---" * (2 + len(COLUMNS)) + "|",
     ]
     for r in rows:
         cells = r["cells"]
         fields = [f"[{cells[k]['value']}]({prefix}{cells[k]['source']})" for k in COLUMNS]
         label = f"{r['client']} {r['version']}" + (
-            " (scripted host)" if r["client"] in HOSTS else ""
+            " (MCP SDK v1 path)" if r["client"] in HOSTS else ""
         )
-        lines.append("| " + " | ".join([label, *fields]) + " |")
+        if r["client"] in FOOTNOTES:
+            mark = FOOTNOTES[r["client"]][0]
+            slug = r["client"].replace("-", "_")
+            target = (
+                "../" if prefix.startswith("../") else ""
+            ) + f"src/mcp_model_view/adapters/{slug}.py"
+            label += f" [{mark.translate(str.maketrans('123', '¹²³'))}]({target})"
+        released = f"[{r['released']}]({release(r['client'])[2]})"
+        lines.append("| " + " | ".join([label, released, *fields]) + " |")
+    lines.extend(["", *[f"{mark}. {name}: {detail}" for name, (mark, detail) in FOOTNOTES.items()]])
     return "\n".join(lines)
 
 
 def render(project: Path) -> None:
     root = project / "results"
     rows = read_rows(root)
+    require(
+        {(r["client"], r["version"]) for r in rows} == {(k, release(k)[0]) for k in CLIENTS},
+        "missing current pinned row",
+    )
     readme = project / "README.md"
     text = readme.read_text()
     for tag, content in (
@@ -236,14 +288,27 @@ def csv_output(rows: list[dict]) -> str:
     out = io.StringIO(newline="")
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(
-        ["client", "version", "date", *[i for k in COLUMNS for i in (k, k + "_capture")]]
+        [
+            "client",
+            "version",
+            "released",
+            "date",
+            "path",
+            "provider_api",
+            "node",
+            *[i for k in COLUMNS for i in (k, k + "_capture")],
+        ]
     )
     for r in rows:
         writer.writerow(
             [
                 r["client"],
                 r["version"],
+                r["released"],
                 r["date"],
+                "MCP SDK v1 path" if r["client"] in HOSTS else "native CLI",
+                r["provider_api"],
+                r["node"],
                 *[r["cells"][k][v] for k in COLUMNS for v in ("value", "source")],
             ]
         )
