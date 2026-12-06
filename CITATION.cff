@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite the software and the versioned capture record for any cell you quote."
 title: MCP model view
-version: 0.1.1
+version: 0.1.2
 date-released: 2026-12-06
 authors:
   - family-names: Boiko

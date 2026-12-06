@@ -107,7 +107,7 @@
     "urllib3": "2.8.0",
     "uuid-utils": "0.20.0",
     "uvicorn": "0.55.0",
-    "view-hosts": "0.1.0",
+    "view-hosts": "0.1.2",
     "websockets": "17.4",
     "xxhash": "4.1.0",
     "zstandard": "0.26.0"

@@ -1,10 +1,20 @@
 """The host reports installed name/version pairs, never an installer path or URL."""
 
 import sys
+import tomllib
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+
+
+def test_host_package_version_tracks_fixture_package():
+    root = Path(__file__).resolve().parents[1]
+
+    def version(project):
+        return tomllib.loads((project / "pyproject.toml").read_text())["project"]["version"]
+
+    assert version(root / "hosts/python") == version(root)
 
 
 def dist(name, version):

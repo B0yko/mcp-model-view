@@ -94,7 +94,7 @@
     "typing-inspection": "0.4.5",
     "urllib3": "2.8.0",
     "uvicorn": "0.55.0",
-    "view-hosts": "0.1.0",
+    "view-hosts": "0.1.2",
     "websockets": "17.4"
   },
   "node": null,
