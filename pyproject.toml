@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-model-view"
+version = "0.1.0"
+description = "Model view of an MCP tool call, per client version: result copies, text notices and page-two tools."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name="Andrii Boiko"}]
+readme = "README.md"
+keywords = ["MCP", "model view", "MCP client", "pagination", "structuredContent", "testing"]
+classifiers = ["Programming Language :: Python :: 3", "Topic :: Software Development :: Testing"]
+dependencies = ["mcp>=1.20,<2"]
+
+[project.urls]
+Repository = "https://github.com/B0yko/mcp-model-view"
+Homepage = "https://boiko.ai"
+
+[project.scripts]
+mcp-model-view = "mcp_model_view.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.15,<1"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_model_view"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"results" = "mcp_model_view/data"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
