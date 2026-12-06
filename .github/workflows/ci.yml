@@ -1,0 +1,54 @@
+name: model view
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      latest:
+        description: Measure latest native client versions instead of checking pinned behavior
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: model-view-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: hosts/typescript/package-lock.json
+      - run: uv sync --locked
+      - run: uv run --offline ruff check . && make matrix && git diff --exit-code && uv run --offline python tools/privacy_history.py
+      - name: Install pinned clients, or latest on manual request
+        env:
+          LATEST: ${{ inputs.latest }}
+        run: |
+          args=(); if [[ "$LATEST" == true ]]; then args+=(--latest); fi
+          MODEL_VIEW_NPM_CACHE="$(npm config get cache)" .venv/bin/python tools/ci_clients.py install "$RUNNER_TEMP/model-view" "${args[@]}"
+      - name: Run tests and clients without external network access
+        env:
+          LATEST: ${{ inputs.latest }}
+        run: |
+          args=(); if [[ "$LATEST" == true ]]; then args+=(--latest); fi
+          sudo unshare --net bash tools/offline-ci.sh "$(id -un)" "$PATH" "$HOME" "$RUNNER_TEMP/model-view" "${args[@]}"
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ always() }}
+        with:
+          name: redacted-model-view
+          path: ${{ runner.temp }}/model-view/records/
+          if-no-files-found: ignore
+          retention-days: 7
