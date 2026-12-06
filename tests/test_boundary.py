@@ -33,6 +33,18 @@ def test_adversarial_decoys_are_not_results():
     assert provisional["instructions"]["bytes"] > len(private)
 
 
+def test_uncorrelated_continuation_does_not_consume_a_call(tmp_path):
+    audit = tmp_path / "events"
+    audit.write_text("list:first\n")
+    probe = Probe("normal", audit)
+    request = {"tools": [{"name": k} for k in TOOLS]}
+    assert probe.turn(request, "chat") == ("both", 1)
+    audit.write_text("list:first\ncall:both\n")
+    for other in ([], [{"role": "tool", "tool_call_id": "another_call", "content": MARKS["T1"]}]):
+        assert probe.turn(dict(request, messages=other), "chat") == (None, 90)
+    assert probe.pending == "both" and not probe.measured
+
+
 @pytest.mark.parametrize("wire", ["chat", "responses", "anthropic", "gemini"])
 def test_fake_client_reaches_boundary(wire, tmp_path):
     audit = tmp_path / "events"
@@ -65,17 +77,47 @@ def test_fake_client_reaches_boundary(wire, tmp_path):
                 )
             body = {"model": "local", "tools": offered}
             if wire == "chat":
-                body["messages"] = [{"role": "tool", "content": val}] if idx else []
+                body["messages"] = (
+                    [{"role": "tool", "tool_call_id": f"call_{idx}", "content": val}] if idx else []
+                )
             elif wire == "responses":
-                body["input"] = [{"type": "function_call_output", "output": val}] if idx else []
+                body["input"] = (
+                    [{"type": "function_call_output", "call_id": f"call_{idx}", "output": val}]
+                    if idx
+                    else []
+                )
             elif wire == "gemini":
                 body["tools"] = [{"functionDeclarations": offered}]
                 body["contents"] = (
-                    [{"parts": [{"functionResponse": {"response": {"value": val}}}]}] if idx else []
+                    [
+                        {
+                            "parts": [
+                                {
+                                    "functionResponse": {
+                                        "name": CASES[idx - 1],
+                                        "response": {"value": val},
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                    if idx
+                    else []
                 )
             else:
                 body["messages"] = (
-                    [{"role": "user", "content": [{"type": "tool_result", "content": val}]}]
+                    [
+                        {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "tool_use_id": f"toolu_{idx}",
+                                    "content": val,
+                                }
+                            ],
+                        }
+                    ]
                     if idx
                     else []
                 )

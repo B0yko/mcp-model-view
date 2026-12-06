@@ -7,8 +7,8 @@
     "list:second"
   ],
   "instructions": {
-    "bytes": 1737,
-    "sha256": "9c4e784f6cee36b4948e2642398dcd09406a9efe6ef66eb5ae319ecce2a18015"
+    "bytes": 1899,
+    "sha256": "49d3f9f35429492e184a25b01a5516c4906b0e3de8a18941034c7be2915537a1"
   },
   "markers": {},
   "mode": "normal",
@@ -24,8 +24,8 @@
   "platform": "Darwin",
   "protocol": "chat",
   "request": {
-    "bytes": 3114,
-    "sha256": "0c6b48aa53b67807a4e1e4f56c064fc3452fcacba7039c0f1ffc5aea8051aa6f"
+    "bytes": 3276,
+    "sha256": "987f56012b9ed276717f5e744ad9ae6f4457e276b929584eb416c3cd5358000b"
   },
   "tool_result_parts": 0,
   "version": "1.8.0"

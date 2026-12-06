@@ -24,7 +24,7 @@ mkdir -p "$t/home"
 uv venv --python 3.12 "$t/venv"
 uv pip install --python "$t/venv/bin/python" -c hosts/python/constraints.txt './hosts/python[langchain,agents]'
 cp -R hosts/typescript "$t/ts"
-(cd "$t/home" && env -i HOME="$t/home" PATH="$PATH" npm ci --prefix "$t/ts" --ignore-scripts --no-audit --no-fund)
+(cd "$t/ts" && env -i HOME="$t/home" PATH="$PATH" npm ci --ignore-scripts --no-audit --no-fund)
 run_view() { "$root/.venv/bin/mcp-model-view" run --client "$1" --bin "$2" --out "$root/captures"; }
 run_view mcp-python "$t/venv/bin/view-host-python"
 run_view mcp-typescript "$t/ts/host.mjs"
@@ -39,11 +39,11 @@ The host executables report the **installed SDK distribution's version**, not th
 Use the same temporary directory and `run_view` function. Check free disk before each install. Install one client at a time; no global installation, `npx`, vendor credentials or interactive setup. The runner checks the installed version, creates a **new HOME per fixture mode**, and runs both `--version` and the session inside its network boundary. Leave the host machine's personal config untouched.
 
 ```sh
-(cd "$t/home" && env -i HOME="$t/home" PATH="$PATH" npm install --prefix "$t/pi" --ignore-scripts --no-audit --no-fund @earendil-works/pi-coding-agent@1.8.0)
+uv run --offline python tools/install_client.py pi "$t/pi"
 run_view pi "$t/pi/node_modules/.bin/pi"
 
 # Optional local-only run. Never install or invoke Claude Code in CI.
-(cd "$t/home" && env -i HOME="$t/home" PATH="$PATH" npm install --prefix "$t/claude" --no-audit --no-fund @anthropic-ai/claude-code@2.1.337)
+uv run --offline python tools/install_client.py claude-code "$t/claude"
 run_view claude-code "$t/claude/node_modules/.bin/claude"
 ```
 

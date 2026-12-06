@@ -8,7 +8,7 @@
   ],
   "instructions": {
     "bytes": 395,
-    "sha256": "c9222f5c2378ba0034e491d6584b0a70333e1a68f071d858e47483e1ca73bde0"
+    "sha256": "fe6164fc403249eff7c7054c2aaa2cbdf982df33c862c29b1663126ae12d5abf"
   },
   "markers": {},
   "mode": "normal",
@@ -25,7 +25,7 @@
   "protocol": "anthropic",
   "request": {
     "bytes": 1914,
-    "sha256": "4b74e52e450eb39e16b694ab638077975708b54c7961801f5b4c735d39dd7e80"
+    "sha256": "b78abb59d588c0af99d4f3fe632665cf3f3995fe40532fca38f074431939292c"
   },
   "tool_result_parts": 0,
   "version": "2.1.337"

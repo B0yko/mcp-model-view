@@ -1,6 +1,7 @@
 """Run an installed CLI twice with no personal configuration and loopback-only egress."""
 
 import importlib
+import importlib.util
 import json
 import os
 import platform
@@ -40,9 +41,19 @@ def adapter(name: str):
     return importlib.import_module("mcp_model_view.adapters." + name.replace("-", "_"))
 
 
-def isolated_command() -> list[str]:
+def isolated_command(port: int) -> list[str]:
     if sys.platform == "darwin":
-        profile = '(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote ip "localhost:*"))(allow network-outbound (remote unix-socket))(deny mach-lookup (global-name "com.apple.SecurityServer"))'
+        profile = f'(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote ip "localhost:{port}"))(deny mach-lookup (global-name "com.apple.SecurityServer"))'
+        real_home = Path.home().resolve()
+        profile += "(deny file-read-data file-write* (subpath " + json.dumps(str(real_home)) + "))"
+        for p in (
+            Path(sys.prefix),
+            Path(sys.base_prefix),
+            Path(__file__).parent.parent,
+            Path(shutil.which("node") or "/usr/bin/node"),
+        ):
+            if p.resolve().is_relative_to(real_home):
+                profile += "(allow file-read-data (subpath " + json.dumps(str(p.resolve())) + "))"
         for part in (
             ".claude",
             ".codex",
@@ -57,10 +68,14 @@ def isolated_command() -> list[str]:
                 + "))"
             )
         return ["/usr/bin/sandbox-exec", "-p", profile]
-    if sys.platform.startswith("linux") and {n for _, n in socket.if_nameindex()} <= {"lo"}:
+    if (
+        sys.platform.startswith("linux")
+        and os.environ.get("MODEL_VIEW_DISPOSABLE") == "1"
+        and {n for _, n in socket.if_nameindex()} == {"lo"}
+    ):
         return []
     raise ValueError(
-        "capture requires macOS sandbox-exec or a Linux network namespace containing only lo; see docs/reproduce.md"
+        "capture requires macOS sandbox-exec or a disposable Linux environment with only lo and MODEL_VIEW_DISPOSABLE=1; see docs/reproduce.md"
     )
 
 
@@ -101,9 +116,11 @@ def environment(home: Path, binary: Path) -> dict[str, str]:
     return env
 
 
-def execute(args: list[str], home: Path, env: dict, timeout: int, version: bool = False) -> str:
+def execute(
+    args: list[str], home: Path, env: dict, timeout: int, port: int, version: bool = False
+) -> str:
     proc = subprocess.Popen(
-        [*isolated_command(), *args],
+        [*isolated_command(port), *args],
         cwd=home / "work",
         env=env,
         stdin=subprocess.DEVNULL,
@@ -164,10 +181,12 @@ def phase(
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            output = execute([str(binary), "--version"], home, env, 30, version=True)
+            output = execute(
+                [str(binary), "--version"], home, env, 30, server.server_port, version=True
+            )
             if not re.search(r"(?<![\w.])" + re.escape(expected) + r"(?![\w.\-])", output):
                 raise ValueError(f"installed version does not match expected {expected}")
-            execute([str(binary), *args], home, env, timeout)
+            execute([str(binary), *args], home, env, timeout, server.server_port)
         except ValueError as exc:
             from .probe import audit_events
 
@@ -226,6 +245,10 @@ def dump(path: Path, value: dict) -> None:
 
 
 def run(name: str, exe: str | None, out: Path, timeout: int, expected: str | None = None) -> dict:
+    if importlib.util.find_spec("mcp") is None:
+        raise ValueError(
+            "capture needs the MCP fixture dependency; run uv sync --locked in the checkout"
+        )
     mod = adapter(name)
     path = exe or shutil.which(mod.BIN)
     if not path or not Path(path).is_file():

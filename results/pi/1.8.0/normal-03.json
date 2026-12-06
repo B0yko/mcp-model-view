@@ -9,12 +9,11 @@
     "call:notice"
   ],
   "instructions": {
-    "bytes": 1737,
-    "sha256": "9c4e784f6cee36b4948e2642398dcd09406a9efe6ef66eb5ae319ecce2a18015"
+    "bytes": 1899,
+    "sha256": "49d3f9f35429492e184a25b01a5516c4906b0e3de8a18941034c7be2915537a1"
   },
   "markers": {
-    "N1": 1,
-    "T1": 1
+    "N1": 1
   },
   "mode": "normal",
   "offered": [
@@ -29,9 +28,9 @@
   "platform": "Darwin",
   "protocol": "chat",
   "request": {
-    "bytes": 3585,
-    "sha256": "eae73efe0c98206e5c22c6f2bc869457a1e9e731e716acb83443c02a92831fb2"
+    "bytes": 3747,
+    "sha256": "0bb9699abd24d2dd01701f0965ea68d493985db1d9042309c401090f5b282033"
   },
-  "tool_result_parts": 2,
+  "tool_result_parts": 1,
   "version": "1.8.0"
 }

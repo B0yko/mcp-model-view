@@ -8,12 +8,11 @@
     "call:notice"
   ],
   "instructions": {
-    "bytes": 23629,
-    "sha256": "72460c739ef3324bdd57fb362aeaece731555c83c17fff734f54ce17ab95f17b"
+    "bytes": 23719,
+    "sha256": "5035bb9f90c30e2093431aace74b8068f9d2c4f496ac9fbedbff34ea54df509d"
   },
   "markers": {
-    "N1": 1,
-    "T1": 1
+    "N1": 1
   },
   "mode": "normal",
   "offered": [
@@ -27,9 +26,9 @@
   "platform": "Darwin",
   "protocol": "gemini",
   "request": {
-    "bytes": 34542,
-    "sha256": "4523dd8201a92b8fd43132d665ec51359dbba9c5e6b1d50fc6a6da1ae2e83e7d"
+    "bytes": 34632,
+    "sha256": "ba28421b212b797e5b39d98ff15dcd2fb1aea6ec5deabea31e64f6e555611f97"
   },
-  "tool_result_parts": 2,
+  "tool_result_parts": 1,
   "version": "0.72.0"
 }

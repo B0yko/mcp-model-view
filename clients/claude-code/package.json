@@ -1,0 +1,8 @@
+{
+  "name": "model-view-claude-code",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.337"
+  }
+}

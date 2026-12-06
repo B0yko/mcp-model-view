@@ -10,13 +10,11 @@
     "call:mismatch"
   ],
   "instructions": {
-    "bytes": 23629,
-    "sha256": "72460c739ef3324bdd57fb362aeaece731555c83c17fff734f54ce17ab95f17b"
+    "bytes": 23719,
+    "sha256": "5035bb9f90c30e2093431aace74b8068f9d2c4f496ac9fbedbff34ea54df509d"
   },
   "markers": {
-    "M1": 1,
-    "N1": 1,
-    "T1": 1
+    "M1": 1
   },
   "mode": "normal",
   "offered": [
@@ -30,9 +28,9 @@
   "platform": "Darwin",
   "protocol": "gemini",
   "request": {
-    "bytes": 35145,
-    "sha256": "b70e291cbffff5465daa8e88d4b6cab3a2ecce7bbd9008b0dca2d94c9a35acee"
+    "bytes": 35235,
+    "sha256": "5ba070887e31e764f910335f935665b6226d8be3c38b384f80ec98ccb71cb2b1"
   },
-  "tool_result_parts": 4,
+  "tool_result_parts": 1,
   "version": "0.72.0"
 }

@@ -1,0 +1,8 @@
+{
+  "name": "model-view-gemini",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "@google/gemini-cli": "0.72.0"
+  }
+}

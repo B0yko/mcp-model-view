@@ -11,14 +11,11 @@
     "call:mismatch"
   ],
   "instructions": {
-    "bytes": 1737,
-    "sha256": "9c4e784f6cee36b4948e2642398dcd09406a9efe6ef66eb5ae319ecce2a18015"
+    "bytes": 1899,
+    "sha256": "49d3f9f35429492e184a25b01a5516c4906b0e3de8a18941034c7be2915537a1"
   },
   "markers": {
-    "M1": 1,
-    "N1": 1,
-    "T1": 1,
-    "U1": 1
+    "M1": 1
   },
   "mode": "normal",
   "offered": [
@@ -33,9 +30,9 @@
   "platform": "Darwin",
   "protocol": "chat",
   "request": {
-    "bytes": 4045,
-    "sha256": "027d0269c6babef87280515e5b02b35a9ac188026e3058ea0409f17cbeacf0e4"
+    "bytes": 4207,
+    "sha256": "61287230c8ecad03fc61037f0f21e35676d1da010deeae6377e96c7c21f23818"
   },
-  "tool_result_parts": 4,
+  "tool_result_parts": 1,
   "version": "1.8.0"
 }

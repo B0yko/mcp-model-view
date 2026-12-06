@@ -36,7 +36,7 @@ uv run --offline mcp-model-view demo
 uv run --offline pytest -q
 ```
 
-Only dependency installation needs the network. Replay needs no client, model, key or login. For a new measurement, [install one pinned client](docs/clients.md) and run `uv run mcp-model-view run --client qwen --bin "$prefix/bin/qwen"`. The command does not install software. It writes redacted records beneath `captures/`.
+Only dependency installation needs the network. Replay uses the Python standard library: with Python 3.11+ already installed, `PYTHONPATH=src python3 -m mcp_model_view.cli demo` works even without uv or a package cache. Replay needs no client, model, key or login. For a new measurement, [install one pinned client](docs/clients.md) and run `uv run mcp-model-view run --client qwen --bin "$prefix/node_modules/.bin/qwen"`. The command does not install software. It writes redacted records beneath `captures/`.
 
 ## Captured model view
 

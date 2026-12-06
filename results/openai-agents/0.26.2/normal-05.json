@@ -23,9 +23,7 @@
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "markers": {
-    "M1": 1,
-    "N1": 1,
-    "T1": 1
+    "M1": 1
   },
   "mode": "normal",
   "offered": [
@@ -43,6 +41,6 @@
     "bytes": 2213,
     "sha256": "6d678a011ce626c19b4ba7eb9f76495c634b3a6d01d90d3a6363be489aad646e"
   },
-  "tool_result_parts": 4,
+  "tool_result_parts": 1,
   "version": "0.26.2"
 }

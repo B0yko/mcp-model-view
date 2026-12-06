@@ -22,15 +22,19 @@ class Probe:
         self.audit = audit
         self.records: list[dict] = []
         self.pending: str | None = None
+        self.expected: tuple[int, str] | None = None
         self.measured: set[str] = set()
         self.lock = Lock()
         self.errors: list[str] = []
 
     def turn(self, body: dict, protocol: str) -> tuple[str | None, int]:
         names = offered(body)
-        record = project(body)
+        record = project(body, self.expected)
         events = audit_events(self.audit)
         # Some clients make unrelated title/summary requests in the same process.
+        if self.pending and not record["tool_result_parts"]:
+            # Never score an unrelated second request as a dropped tool result.
+            return None, 90
         if not (names or self.pending and record["tool_result_parts"]):
             return None, 90
         record.update(protocol=protocol, events=events, after=None)
@@ -49,7 +53,9 @@ class Probe:
         )
         if self.pending and self.pending not in names:
             raise ValueError(f"fixture tool not offered: {self.pending}")
-        return names.get(self.pending), len(self.records)
+        tool = names.get(self.pending)
+        self.expected = (len(self.records), tool) if tool else None
+        return tool, len(self.records)
 
 
 def endpoint(probe: Probe) -> ThreadingHTTPServer:

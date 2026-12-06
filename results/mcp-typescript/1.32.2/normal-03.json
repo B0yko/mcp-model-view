@@ -14,9 +14,7 @@
   },
   "markers": {
     "N1": 1,
-    "N2": 1,
-    "S1": 1,
-    "T1": 1
+    "N2": 1
   },
   "mode": "normal",
   "offered": [
@@ -34,6 +32,6 @@
     "bytes": 1897,
     "sha256": "4c9cf1207189d10508cad92be112aaa37e941c84dc153654aafec0a3c334f3b7"
   },
-  "tool_result_parts": 2,
+  "tool_result_parts": 1,
   "version": "1.32.2"
 }

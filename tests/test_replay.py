@@ -29,6 +29,36 @@ def test_project_refuses_unsafe_record():
         validate_record(rec)
 
 
+@pytest.mark.parametrize("field,item", [("offered", "tool_a"), ("events", "list:first")])
+def test_covert_free_text_under_valid_label_is_rejected(field, item):
+    root = data_path()
+    row = read_rows(root)[0]
+    rec = json.loads((root / row["cells"]["notice"]["source"]).read_text())
+    rec[field] = {item: "private string"}
+    with pytest.raises(ValueError):
+        validate_record(rec)
+
+
+def test_duplicate_keys_rejected(tmp_path):
+    from mcp_model_view.matrix import load
+
+    path = tmp_path / "record.json"
+    path.write_text('{"nested":{"name":"hidden","name":"allowed"}}')
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        load(path)
+
+
+def test_pagination_must_use_first_request(tmp_path):
+    root = tmp_path / "results"
+    shutil.copytree(data_path(), root)
+    path = next(root.glob("*/*.json"))
+    row = json.loads(path.read_text())
+    row["cells"]["page_two"]["source"] = row["cells"]["copies"]["source"]
+    path.write_text(json.dumps(row))
+    with pytest.raises(ValueError, match="expected first request"):
+        read_rows(root)
+
+
 def test_tampered_cell_fails(tmp_path):
     root = tmp_path / "results"
     shutil.copytree(data_path(), root)

@@ -11,11 +11,9 @@
   ],
   "instructions": {
     "bytes": 395,
-    "sha256": "c9222f5c2378ba0034e491d6584b0a70333e1a68f071d858e47483e1ca73bde0"
+    "sha256": "fe6164fc403249eff7c7054c2aaa2cbdf982df33c862c29b1663126ae12d5abf"
   },
   "markers": {
-    "N2": 1,
-    "S1": 1,
     "U1": 1
   },
   "mode": "normal",
@@ -32,8 +30,8 @@
   "protocol": "anthropic",
   "request": {
     "bytes": 2579,
-    "sha256": "555de15457bf90ee6d455e48cc73add5d531c57738a1b5015faece339949413b"
+    "sha256": "87a591b717a1376da2d387d33fa092ac25e9b665fb14d031e6d046c55705f541"
   },
-  "tool_result_parts": 3,
+  "tool_result_parts": 1,
   "version": "2.1.337"
 }

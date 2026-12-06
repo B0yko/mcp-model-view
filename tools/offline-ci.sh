@@ -6,7 +6,7 @@ user=$1
 path=$2
 home=$3
 shift 3
-exec sudo -u "$user" env PATH="$PWD/.venv/bin:$path" HOME="$home" CI=true bash -ceu '
+exec sudo -u "$user" env PATH="$PWD/.venv/bin:$path" HOME="$home" CI=true MODEL_VIEW_DISPOSABLE=1 bash -ceu '
   .venv/bin/pytest -q
   exec .venv/bin/python tools/ci_clients.py measure "$@"
 ' _ "$@"

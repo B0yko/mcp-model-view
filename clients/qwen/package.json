@@ -1,0 +1,8 @@
+{
+  "name": "model-view-qwen",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "@qwen-code/qwen-code": "0.29.4"
+  }
+}

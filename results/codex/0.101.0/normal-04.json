@@ -13,8 +13,6 @@
     "sha256": "c877f8ac1f017928e0fa7dc808f19fa6f4fa2f572e1118f237d79916822d7de6"
   },
   "markers": {
-    "N2": 1,
-    "S1": 1,
     "U1": 1
   },
   "mode": "normal",
@@ -30,8 +28,8 @@
   "protocol": "responses",
   "request": {
     "bytes": 33965,
-    "sha256": "b1cdac49a30e2dfa6085901ec8da2c91ffdf54cd900fee87d3b81dff2c2e156e"
+    "sha256": "ea1fe98f199b092ee2c0920b27a717551c829fe0086527197003c4dbc9fd0782"
   },
-  "tool_result_parts": 3,
+  "tool_result_parts": 1,
   "version": "0.101.0"
 }

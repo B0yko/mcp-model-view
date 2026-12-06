@@ -18,13 +18,10 @@
   ],
   "instructions": {
     "bytes": 10274,
-    "sha256": "9e423914c8de88e30fc392cbb832b79d09b339e34ea4e2414301f4d60fd4f66b"
+    "sha256": "febf7950c4e461df0b5bd7db88f2cc27b0083feddf103a3cbf08906ec20f89cd"
   },
   "markers": {
-    "E1": 1,
-    "M1": 1,
-    "N1": 1,
-    "T1": 1
+    "E1": 1
   },
   "mode": "normal",
   "offered": [
@@ -39,8 +36,8 @@
   "protocol": "chat",
   "request": {
     "bytes": 12670,
-    "sha256": "ecebdf3955096b8d9babccc000562c162b60217be6e94a08bb2036636e76653e"
+    "sha256": "f7f524574c6657c05e7c0a294cb0c8c7dd0557066e107e76ab8e9200e617b086"
   },
-  "tool_result_parts": 5,
+  "tool_result_parts": 1,
   "version": "1.2.27"
 }

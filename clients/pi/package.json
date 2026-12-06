@@ -1,0 +1,8 @@
+{
+  "name": "model-view-pi",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0"
+  }
+}

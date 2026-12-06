@@ -1,0 +1,8 @@
+{
+  "name": "model-view-opencode",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "opencode-ai": "1.2.27"
+  }
+}

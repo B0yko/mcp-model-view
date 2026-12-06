@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from install_client import install as install_native
+
 from mcp_model_view.matrix import HOSTS, read_rows
 from mcp_model_view.runner import CLIENTS, COLUMNS, adapter, run
 
@@ -22,22 +24,7 @@ def install(root: Path, latest: bool) -> None:
         "npm_config_cache": os.environ.get("MODEL_VIEW_NPM_CACHE", str(root / "npm-cache")),
         "CI": "1",
     }
-    pins = {}
-    for name in NATIVE:
-        a = adapter(name)
-        pin = (
-            subprocess.check_output(
-                ["npm", "view", a.PACKAGE, "version"], env=env, text=True
-            ).strip()
-            if latest
-            else a.VERSION
-        )
-        dest = root / name
-        cmd = ["npm", "install", "--no-audit", "--no-fund", "--prefix", str(dest), "-g"]
-        if name in ("gemini", "qwen"):
-            cmd += ["--omit=optional", "--ignore-scripts"]
-        subprocess.run([*cmd, f"{a.PACKAGE}@{pin}"], check=True, env=env)
-        pins[name] = [pin, str(dest / "bin" / a.BIN)]
+    pins = {name: install_native(name, root / name, latest) for name in NATIVE}
     if not latest:
         ts = root / "ts"
         shutil.copytree("hosts/typescript", ts, ignore=shutil.ignore_patterns("node_modules"))

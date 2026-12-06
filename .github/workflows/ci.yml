@@ -30,7 +30,9 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: hosts/typescript/package-lock.json
+          cache-dependency-path: |
+            hosts/typescript/package-lock.json
+            clients/*/package-lock.json
       - run: uv sync --locked
       - run: uv run --offline ruff check . && make matrix && git diff --exit-code && uv run --offline python tools/privacy_history.py
       - name: Install pinned clients, or latest on manual request

@@ -24,6 +24,15 @@ def require(ok: bool, message: str) -> None:
         raise ValueError(message)
 
 
+def load(path: Path) -> dict:
+    def strict(pairs: list[tuple]) -> dict:
+        obj = dict(pairs)
+        require(len(obj) == len(pairs), "duplicate JSON key")
+        return obj
+
+    return json.loads(path.read_bytes(), object_pairs_hook=strict)
+
+
 def identity(obj: dict) -> None:
     require(
         obj["client"] in CLIENTS
@@ -64,7 +73,10 @@ def validate_record(rec: dict) -> None:
             "invalid request fingerprint",
         )
     require(
-        set(rec["offered"]) <= set(TOOLS) and set(rec["markers"]) <= set(MARKS),
+        isinstance(rec["offered"], list)
+        and isinstance(rec["markers"], dict)
+        and set(rec["offered"]) <= set(TOOLS)
+        and set(rec["markers"]) <= set(MARKS),
         "unknown fixture label",
     )
     require(all(type(n) is int and n > 0 for n in rec["markers"].values()), "invalid marker count")
@@ -73,7 +85,8 @@ def validate_record(rec: dict) -> None:
         "invalid result count",
     )
     require(
-        set(rec["events"])
+        isinstance(rec["events"], list)
+        and set(rec["events"])
         <= {"list:first", "list:empty", "list:second", *("call:" + k for k in TOOLS)},
         "unknown MCP event",
     )
@@ -93,7 +106,7 @@ def read_rows(root: Path) -> list[dict]:
     rows = []
     referenced = set()
     for path in sorted(root.glob("*/*.json")):
-        row = json.loads(path.read_text())
+        row = load(path)
         identity(row)
         require(
             set(row) == {"client", "version", "date", "source", "cells"}
@@ -118,7 +131,7 @@ def read_rows(root: Path) -> list[dict]:
                 and bool(re.fullmatch(r"(normal|empty)-\d{2}\.json", ref[len(folder) :])),
                 "invalid capture id",
             )
-            rec = json.loads((root / ref).read_text())
+            rec = load(root / ref)
             validate_record(rec)
             require(
                 all(row[k] == rec[k] for k in ("client", "version", "date"))
@@ -126,6 +139,18 @@ def read_rows(root: Path) -> list[dict]:
                 and cell["version"] == row["version"],
                 "identity mismatch",
             )
+            mode = "empty" if col == "empty_cursor" else "normal"
+            require(
+                rec["mode"] == mode and ref[len(folder) :].startswith(mode + "-"),
+                "wrong capture mode",
+            )
+            if col in ("page_two", "empty_cursor"):
+                require(
+                    ref == folder + mode + "-01.json" and rec["after"] is None,
+                    "expected first request",
+                )
+            else:
+                require(rec["tool_result_parts"] > 0, "missing result envelope")
             case = {"page_two": "normal", "empty_cursor": "empty"}.get(col, rec["after"])
             require(
                 case is not None
@@ -159,7 +184,7 @@ def demo(root: Path) -> str:
         rows[0],
     )
     ref = row["cells"]["copies"]["source"]
-    rec = json.loads((root / ref).read_text())
+    rec = load(root / ref)
     lines.append(
         f"{row['client']} both: "
         + ", ".join(f"{k}={rec['markers'].get(k, 0)}" for k in ("T1", "S1"))

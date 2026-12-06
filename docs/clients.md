@@ -6,14 +6,12 @@ For example, to measure Qwen Code from the checkout on macOS (Linux: [network na
 
 ```sh
 prefix=$(mktemp -d)
-mkdir -p "$prefix/install-home"
-pin=$(.venv/bin/python -c 'from mcp_model_view.adapters.qwen import PACKAGE,VERSION; print(f"{PACKAGE}@{VERSION}")')
-env -i HOME="$prefix/install-home" PATH="$PATH" npm install -g --prefix "$prefix" --ignore-scripts --omit=optional --no-audit --no-fund "$pin"
-uv run --offline mcp-model-view run --client qwen --bin "$prefix/bin/qwen"
+uv run --offline python tools/install_client.py qwen "$prefix"
+uv run --offline mcp-model-view run --client qwen --bin "$prefix/node_modules/.bin/qwen"
 rm -rf "$prefix"
 ```
 
-For other native clients, change the adapter import, `--client` and executable to match the adapter. Codex, OpenCode, Pi and Claude Code need platform components: do not omit optional dependencies for them. The [CI installer](../tools/ci_clients.py) is the runnable recipe for open clients; [scripted hosts](sdk.md) have separate install steps. Disable vendor and project discovery rather than pointing a client at your own config. No client credentials or networked model are needed.
+The [installer](../tools/install_client.py) runs `npm ci` against the [per-client lockfile](../clients/) in the supplied empty prefix, with a temporary install HOME. It passes `--omit=optional --ignore-scripts` for Qwen and Gemini. For another native client, change the name in both commands and use the executable path the installer prints. The [CI installer](../tools/ci_clients.py) is the runnable recipe for open clients; [scripted hosts](sdk.md) have separate install steps. Disable vendor and project discovery rather than pointing a client at your own config. No client credentials or networked model are needed.
 
 | Client | Provider/configuration used | License source (checked 2026-12-06) |
 |---|---|---|

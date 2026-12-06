@@ -14,10 +14,6 @@
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "markers": {
-    "N1": 1,
-    "N2": 1,
-    "S1": 1,
-    "T1": 1,
     "U1": 1
   },
   "mode": "normal",
@@ -36,6 +32,6 @@
     "bytes": 2174,
     "sha256": "0a73aabfcdc49382f4e97c0c1e74b2ce0cfde38fd279ce5f199e36f47f989b20"
   },
-  "tool_result_parts": 3,
+  "tool_result_parts": 1,
   "version": "1.30.0"
 }

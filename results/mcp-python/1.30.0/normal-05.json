@@ -16,12 +16,7 @@
   },
   "markers": {
     "M1": 1,
-    "M2": 1,
-    "N1": 1,
-    "N2": 1,
-    "S1": 1,
-    "T1": 1,
-    "U1": 1
+    "M2": 1
   },
   "mode": "normal",
   "offered": [
@@ -39,6 +34,6 @@
     "bytes": 2522,
     "sha256": "fbb1dd56031b4ce47a2a2124f7a442fc2469c7cb6f3d133195ee7bc5fe610b19"
   },
-  "tool_result_parts": 4,
+  "tool_result_parts": 1,
   "version": "1.30.0"
 }
