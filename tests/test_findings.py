@@ -79,6 +79,22 @@ def test_opening_describes_the_notice_fixture_not_the_price_mismatch():
     assert "truncation" in opening and "price" not in opening
 
 
+def test_joint_survival_uses_the_notice_turn_not_a_different_fixture():
+    rows = read_rows(data_path())
+    native = [r for r in rows if r["client"] not in HOSTS]
+    recorded = [
+        json.loads((data_path() / r["cells"]["notice"]["source"]).read_text())["markers"]
+        for r in native
+    ]
+    joint = sum(bool(m.get("N1") and m.get("N2")) for m in recorded)
+    assert f"{joint} of {len(native)} CLIs forwarded both markers" in findings(rows, "results/")
+
+
+def test_pagination_caveat_acknowledges_changed_specification():
+    for path in ("README.md", "docs/method.md"):
+        assert "/2026-07-28/server/utilities/pagination" in Path(path).read_text()
+
+
 def test_readme_has_no_unchecked_numbers_in_prose():
     text = Path("README.md").read_text()
     for tag in ("FINDINGS", "REPLAY", "DEMO", "MATRIX"):

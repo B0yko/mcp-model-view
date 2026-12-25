@@ -5,14 +5,14 @@ An MCP tool returns a truncation warning in `content` and an item in `structured
 ## Findings
 
 <!-- FINDINGS -->
-In the 2026-12-06 captures, 4 of 6 CLIs forwarded the warning marker from `content` when the tool also returned `structuredContent`. [Claude Code 2.1.337](results/claude-code/2.1.337/normal-03.json) and [Codex 0.174.0](results/codex/0.174.0/normal-03.json) sent the structured marker without the warning marker.
+In the 2026-12-06 captures, 4 of 6 CLIs forwarded the warning marker from `content` when the tool also returned `structuredContent`. [Claude Code 2.1.337](results/claude-code/2.1.337/normal-03.json) and [Codex 0.174.0](results/codex/0.174.0/normal-03.json) sent the structured marker without the warning marker. 1 of 6 CLIs forwarded both markers in that result.
 
 When `tools/list` returned a nonempty `nextCursor`, 5 of 6 CLIs offered the page-two tool in the first request with fixture tools, including [Claude Code 2.1.337](results/claude-code/2.1.337/normal-01.json) and [Codex 0.174.0](results/codex/0.174.0/normal-01.json); [Gemini CLI 0.72.0](results/gemini/0.72.0/normal-01.json) did not. 6 of 6 CLIs sent the error marker when the tool returned `isError: true`.
 <!-- /FINDINGS -->
 
 The warning replaces the serialized JSON fallback recommended by the [MCP spec](https://modelcontextprotocol.io/specification/2025-11-25/server/tools). A marker shows that part of a result survived, not that the whole message did.
 
-The counts cover [these CLI configurations](docs/clients.md) only. The [library hosts](docs/sdk.md) have separate rows. [See the captures](#captured-model-view).
+The counts cover [these CLI configurations](docs/clients.md) only. Codex also has an [opt-in mixed-output path](https://github.com/openai/codex/pull/68392); these captures do not use it. The [library hosts](docs/sdk.md) have separate rows. [See the captures](#captured-model-view).
 
 ## Replay the captures
 
@@ -80,7 +80,7 @@ As of 2026-12-06. Each linked value is a captured request.
 3. qwen: Tools always loaded rather than deferred discovery.
 <!-- /MATRIX -->
 
-`copies` uses one result: the text block is the serialized JSON of `structuredContent`. It counts where that result occurs on the provider wire (`text×n + structured×m`). A client can serialize an object as text, so this is not attribution to the original MCP block. `mismatch` uses different prices to distinguish the two source blocks. A missing warning scores `no` only if its structured control survives. The [pagination spec](https://modelcontextprotocol.io/specification/2025-11-25/server/utilities/pagination) does not define an empty cursor: the column records behavior, not conformance. The [method](docs/method.md) defines each cell and the limits of this test.
+`copies` uses one result: the text block is the serialized JSON of `structuredContent`. It counts where that result occurs on the provider wire (`text×n + structured×m`). A client can serialize an object as text, so this is not attribution to the original MCP block. `mismatch` uses different prices to distinguish the two source blocks. A missing warning scores `no` only if its structured control survives. The [earlier pagination spec](https://modelcontextprotocol.io/specification/2025-11-25/server/utilities/pagination) left empty cursors unspecified. The [later edition](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination) treats an empty string as a valid cursor. This column reports behavior, not negotiated conformance. The [method](docs/method.md) defines each cell and the limits of this test.
 
 Reports of [missing text](https://github.com/anthropics/claude-code/issues/79944) and a [Gmail result that lost its text fields](https://github.com/anthropics/claude-code/issues/111999) prompted the warning test. The page-two column re-measures a question raised in [Codex](https://github.com/openai/codex/issues/28858), [Gemini CLI](https://github.com/google-gemini/gemini-cli/issues/29825) and [Claude Code](https://github.com/anthropics/claude-code/issues/24785) ([second report](https://github.com/anthropics/claude-code/issues/48126)); issue descriptions are not data for this table.
 
@@ -92,7 +92,7 @@ Rebuild the linked table and [CSV](results/matrix.csv) with `make matrix`. [Re-r
 
 ## Related work
 
-[cchadha2/mcp-response-types-lab](https://github.com/cchadha2/mcp-response-types-lab) compares text and structured results by asking the model what it saw. [kascada/mcp-client-compat-probe](https://github.com/kascada/mcp-client-compat-probe) publishes a protocol feature matrix. This project captures the outgoing provider request instead. [Capability indexes, fixtures and related research](docs/method.md#related-work).
+[cchadha2/mcp-response-types-lab](https://github.com/cchadha2/mcp-response-types-lab) compares text and structured results by asking the model what it saw. [kascada/mcp-client-compat-probe](https://github.com/kascada/mcp-client-compat-probe) publishes a protocol feature matrix. [MCP Output Probe](https://github.com/remote-controlled-man/mcp-output-probe) and [mcp-client-tests](https://github.com/vriesdemichael/mcp-client-tests) also inspect outgoing requests. Here each cell links to the capture for that fixture and client configuration. [Capability indexes, fixtures and related research](docs/method.md#related-work).
 
 For the server author's side, see [pgwarden](https://github.com/B0yko/pgwarden).
 

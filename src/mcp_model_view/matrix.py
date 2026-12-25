@@ -246,7 +246,7 @@ NATIVE_NAMES = {
 }
 
 
-def findings(rows: list[dict], prefix: str) -> str:
+def findings(rows: list[dict], prefix: str, root: Path | None = None) -> str:
     """Describe native CLI captures only; an SDK bridge is not a standalone client."""
     native = [r for r in rows if r["client"] not in HOSTS]
     require(
@@ -282,6 +282,13 @@ def findings(rows: list[dict], prefix: str) -> str:
         notice += (
             f" {names(dropped, 'notice')} sent the structured marker without the warning marker."
         )
+    # Both markers must occur in this same result, not in two separate test cases.
+    root = root or data_path()
+    joint = sum(
+        {"N1", "N2"} <= set(load(root / row["cells"]["notice"]["source"])["markers"])
+        for row in native
+    )
+    notice += f" {joint} of {n} CLIs forwarded both markers in that result."
     absent = missing("page_two")
     pages = (
         f"When `tools/list` returned a nonempty `nextCursor`, {n - len(absent)} of {n} CLIs offered "
@@ -395,7 +402,7 @@ def render(project: Path) -> None:
     text = readme.read_text()
     python = tomllib.loads((project / "pyproject.toml").read_text())["project"]["requires-python"]
     for tag, content in (
-        ("FINDINGS", findings(rows, "results/")),
+        ("FINDINGS", findings(rows, "results/", root)),
         ("REPLAY", f"From the checkout with Python `{python}`, no dependencies or login required:"),
         ("DEMO", "```text\n" + format_demo(rows, root) + "\n```"),
         ("MATRIX", table(rows, "results/")),
@@ -407,7 +414,7 @@ def render(project: Path) -> None:
     readme.write_text(text)
     (project / "docs/matrix.md").write_text(
         "# MCP model view\n\n## Findings\n\n<!-- FINDINGS -->\n"
-        + findings(rows, "../results/")
+        + findings(rows, "../results/", root)
         + "\n<!-- /FINDINGS -->\n\n## Captured model view\n\n"
         + table(rows, "../results/")
         + "\n\n[Read the fixtures and limitations](method.md).\n"

@@ -10,7 +10,7 @@ A fresh client starts an MCP stdio server from this checkout. The client lists i
 | notice | N1 is present only in the truncation warning. If N1 is absent, N2 from the structured result must be present to score `no`; otherwise the row aborts. The text is deliberately **not** the serialized structured content recommended by the spec: this tests divergent text, not compliance with the SHOULD. |
 | structured only | U1 survives when the MCP `content` array is empty. |
 | page two | The **first request offering fixture tools** includes `tool_page_two` and the server recorded the matching cursor fetch. A fetch alone does not count: a client can list a tool without forwarding it. `tool_a` controls for a missing server. |
-| empty cursor | In a fresh invocation the fixture returns `nextCursor: ""`. Following that exact string returns the second page and no further cursor. `followed` means the fixture received it; `stopped` means it did not before the model request. The [spec](https://modelcontextprotocol.io/specification/2025-11-25/server/utilities/pagination) defines a missing cursor but does not define an empty string. This is behavior, not conformance or a measure of tool visibility. |
+| empty cursor | In a fresh invocation the fixture returns `nextCursor: ""`. Following that exact string returns the second page and no further cursor. `followed` means the fixture received it; `stopped` means it did not before the model request. The [earlier spec](https://modelcontextprotocol.io/specification/2025-11-25/server/utilities/pagination) did not define empty strings. The [later edition](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination) says that an empty string is a valid cursor, not the end of results. This is behavior, not conformance or a measure of tool visibility. |
 | error | E1 from a result with `isError: true` reaches a tool-result part. This does not measure whether the boolean itself or the full message survives. |
 | mismatch | M1 marks the text price, M2 the conflicting structured price. Values distinguish text, structured, both, neither. |
 
@@ -26,6 +26,15 @@ The counts describe the pinned native CLI configurations, one per client. They e
 
 Keep the mock local. Only use these supplied fixtures: the host is not a scanner or a proxy for other people's servers. Local runs use a fresh HOME for each invocation and discard the client's scratch files. The mock never returns real model output. Captures apply to the pinned package, client config, provider path and fixture shape shown, not other releases, thresholds, discovery modes, a GUI or the model's answer.
 
+The joint count requires both N1 and N2 in the same correlated notice response. It says nothing about a tool
+that puts the warning inside its structured result and mirrors the same JSON into the text block. Clients that keep
+only one representation can still receive both values in that layout.
+
 ## Related work
+
+[Kyle Avery's client comparison](https://www.outflank.nl/blog/2026/09/30/mcp-design/) reports the structured-only
+path in Claude Code and a different Codex path through Code Mode. Switching modes or enabling Codex's
+[`mcp_direct_call_mixed_output`](https://github.com/openai/codex/pull/68392) changes the experiment. Keep these
+comparisons separate from the direct-call captures.
 
 Checked 2026-12-06. [MCP client capabilities](https://github.com/apify/mcp-client-capabilities) and [canimcp](https://github.com/blues/canimcp) index support; see [SEP-1814](https://github.com/modelcontextprotocol/modelcontextprotocol/issues/1814). The [conformance suite](https://github.com/modelcontextprotocol/conformance) tests protocol behavior, [mcp-payload-audit](https://github.com/SiluPanda/mcp-payload-audit) inspects saved tool results, and [mcp-pagination-test](https://github.com/cjellick/mcp-pagination-test) provides a paginated fixture. [Phistory](https://github.com/WEIFENG2333/phistory) tracks prompt snapshots. [What Does a Harness Buy?](https://arxiv.org/abs/2610.04433) studies token costs. [skillxp](https://github.com/agent-ecosystem/skillxp) follows skills through a harness. Here the unit of evidence is a fixture marker in an outbound tool result.
