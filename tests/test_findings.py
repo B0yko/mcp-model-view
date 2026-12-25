@@ -1,8 +1,23 @@
 import json
+import re
+import shutil
 from copy import deepcopy
 from pathlib import Path
 
-from mcp_model_view.matrix import data_path, findings, highlight, read_rows
+import pytest
+
+from mcp_model_view.matrix import data_path, findings, highlight, read_rows, render
+from mcp_model_view.provenance import HOSTS
+
+
+def test_every_generated_artifact_matches_the_checkout(tmp_path):
+    shutil.copytree(data_path(), tmp_path / "results")
+    (tmp_path / "docs").mkdir()
+    for path in ("README.md", "pyproject.toml"):
+        shutil.copy(path, tmp_path)
+    render(tmp_path)
+    for path in ("README.md", "docs/matrix.md", "results/matrix.csv"):
+        assert (tmp_path / path).read_bytes() == Path(path).read_bytes()
 
 
 def test_published_findings_come_from_captures():
@@ -16,6 +31,62 @@ def test_published_findings_come_from_captures():
             term in block
             for term in ("structuredContent", "content", "tools/list", "nextCursor", "isError")
         )
+
+
+def test_headline_limits_and_counts_from_native_records_only():
+    rows = read_rows(data_path())
+    clients = {p.parent.name for p in Path("clients").glob("*/package.json")}
+    native = [r for r in rows if r["client"] in clients]
+    assert {r["client"] for r in native} == clients
+
+    def record(row, col):
+        return json.loads((data_path() / row["cells"][col]["source"]).read_text())
+
+    warning = sum("N1" in record(r, "notice")["markers"] for r in native)
+    paged = sum("tool_page_two" in record(r, "page_two")["offered"] for r in native)
+    error = sum("E1" in record(r, "error")["markers"] for r in native)
+    block = findings(rows, "results/")
+    assert block == findings(native, "results/")
+    assert f"{warning} of {len(native)} CLIs" in block
+    assert f"{paged} of {len(native)} CLIs offered" in block
+    assert f"{error} of {len(native)} CLIs" in block
+    assert "warning marker" in block and "error marker" in block
+    assert "reached the model" not in block
+    for row in rows:
+        if row["client"] in HOSTS:
+            assert f"results/{row['client']}/" not in block
+
+
+@pytest.mark.parametrize("column", ["notice", "page_two", "error"])
+def test_unknown_is_not_a_positive_observation(column):
+    rows = read_rows(data_path())
+    row = next(r for r in rows if r["client"] == "pi")
+    row["cells"][column].update(value="unknown", state="unknown")
+    with pytest.raises(ValueError):
+        findings(rows, "results/")
+
+
+def test_headline_does_not_double_count_versions_as_clients():
+    rows = read_rows(data_path())
+    extra = deepcopy(next(r for r in rows if r["client"] == "pi"))
+    extra["version"] = "9.9.9"
+    with pytest.raises(ValueError):
+        findings([*rows, extra], "results/")
+
+
+def test_opening_describes_the_notice_fixture_not_the_price_mismatch():
+    opening = Path("README.md").read_text().split("## Findings")[0]
+    assert "truncation" in opening and "price" not in opening
+
+
+def test_readme_has_no_unchecked_numbers_in_prose():
+    text = Path("README.md").read_text()
+    for tag in ("FINDINGS", "REPLAY", "DEMO", "MATRIX"):
+        text = re.sub(rf"<!-- {tag} -->.*?<!-- /{tag} -->", "", text, flags=re.S)
+    prose = re.sub(r"https?://\S+", "", text)  # URLs contain issue and spec IDs.
+    for identifier in ("cchadha2/", "Apache-2.0", "python3"):
+        prose = prose.replace(identifier, "")
+    assert not re.findall(r"\S*\d\S*", prose)
 
 
 def test_findings_change_with_evidence_not_client_identity():

@@ -44,36 +44,46 @@ def offered(body: dict) -> dict[str, str]:
     return names
 
 
-def parts(body: dict, expected: tuple[int, str] | None = None) -> list:
-    """Match results to our issued call ID, or to the exact Gemini function name."""
+def parts(
+    body: dict, expected: tuple[int, str] | None = None, *, protocol: str | None = None
+) -> list:
+    """The probe specifies its endpoint; standalone inspection can read any format."""
     seq, name = expected or (0, "")
-    outputs = []
-    for msg in body.get("messages", []):
-        if msg.get("role") == "tool" and (not expected or msg.get("tool_call_id") == f"call_{seq}"):
-            outputs.append(msg.get("content"))
-        elif msg.get("role") == "user" and isinstance(msg.get("content"), list):
-            outputs.extend(
-                p.get("content")
-                for p in msg["content"]
-                if p.get("type") == "tool_result"
-                and (not expected or p.get("tool_use_id") == f"toolu_{seq}")
-            )
-    for msg in body.get("input", []):
-        if isinstance(msg, dict) and msg.get("type") in (
-            "function_call_output",
-            "custom_tool_call_output",
-        ):
-            if not expected or msg.get("call_id") == f"call_{seq}":
-                outputs.append(msg.get("output"))
-    for msg in body.get("contents", []):
-        for p in msg.get("parts", []):
-            fr = p.get("functionResponse", p.get("function_response"))
-            if fr and (
-                not expected
-                or fr.get("name") == name
-                and fr.get("id", f"call_{seq}") == f"call_{seq}"
-            ):
-                outputs.append(fr.get("response"))
+    outputs: list[Any] = []
+    if protocol in (None, "chat"):
+        outputs.extend(
+            msg.get("content")
+            for msg in body.get("messages", [])
+            if msg.get("role") == "tool"
+            and (not expected or msg.get("tool_call_id") == f"call_{seq}")
+        )
+    if protocol in (None, "anthropic"):
+        outputs.extend(
+            p.get("content")
+            for msg in body.get("messages", [])
+            if msg.get("role") == "user" and isinstance(msg.get("content"), list)
+            for p in msg["content"]
+            if p.get("type") == "tool_result"
+            and (not expected or p.get("tool_use_id") == f"toolu_{seq}")
+        )
+    if protocol in (None, "responses"):
+        outputs.extend(
+            msg.get("output")
+            for msg in body.get("input", [])
+            if isinstance(msg, dict)
+            and msg.get("type") in ("function_call_output", "custom_tool_call_output")
+            and (not expected or msg.get("call_id") == f"call_{seq}")
+        )
+    if protocol in (None, "gemini"):
+        for msg in body.get("contents", []):
+            for p in msg.get("parts", []):
+                fr = p.get("functionResponse", p.get("function_response"))
+                if fr and (
+                    not expected
+                    or fr.get("name") == name
+                    and fr.get("id", f"call_{seq}") == f"call_{seq}"
+                ):
+                    outputs.append(fr.get("response"))
     return outputs
 
 
@@ -100,8 +110,10 @@ def _copy_shapes(outputs: list, total: int) -> dict[str, int]:
     return {"text": text, "structured": structured}
 
 
-def project(body: dict, expected: tuple[int, str] | None = None) -> dict:
-    outputs = parts(body, expected)
+def project(
+    body: dict, expected: tuple[int, str] | None = None, *, protocol: str | None = None
+) -> dict:
+    outputs = parts(body, expected, protocol=protocol)
     if any(part is None for part in outputs):
         raise ValueError("missing tool result payload")
     text = json.dumps(outputs, ensure_ascii=False)

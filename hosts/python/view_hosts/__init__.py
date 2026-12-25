@@ -4,9 +4,10 @@ import asyncio
 import json
 import re
 import sys
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable, Coroutine
 from importlib.metadata import distributions, version
 from pathlib import Path
+from typing import Any
 
 from packaging.utils import InvalidName, canonicalize_name
 from packaging.version import InvalidVersion, Version
@@ -14,7 +15,7 @@ from packaging.version import InvalidVersion, Version
 
 def _environment() -> dict[str, str]:
     """Installed wheel metadata only; never export locations, direct URLs or local build labels."""
-    result = {}
+    result: dict[str, str] = {}
     for dist in distributions():
         try:
             name = canonicalize_name(dist.metadata["Name"], validate=True)
@@ -28,7 +29,7 @@ def _environment() -> dict[str, str]:
     return result
 
 
-def _main(distribution: str, run: Callable[[dict], Awaitable[None]]) -> None:
+def _main(distribution: str, run: Callable[[dict], Coroutine[Any, Any, None]]) -> None:
     if sys.argv[1:] == ["--version"]:
         print(version(distribution))
         return

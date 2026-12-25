@@ -34,7 +34,7 @@ def install(root: Path, latest: bool) -> None:
     for name in NATIVE:
         pin, path = install_native(name, root / name, latest)
         pins[name] = (pin, path, published(name, pin))
-    for name, extra in (() if latest else EXTRAS.items()):
+    for name, extra in () if latest else EXTRAS.items():
         py = root / name
         subprocess.run(["uv", "venv", "--python", sys.executable, str(py)], check=True)
         subprocess.run(
@@ -58,6 +58,9 @@ def install(root: Path, latest: bool) -> None:
 def measure(root: Path, latest: bool) -> None:
     out = root / "records"
     pins = json.loads((root / "manifest.json").read_text())
+    expected = set(NATIVE) if latest else set(NATIVE) | set(EXTRAS)
+    if not isinstance(pins, dict) or set(pins) != expected:
+        raise SystemExit("manifest does not match the requested client set")
     baseline = {(r["client"], r["version"]): r for r in read_rows(Path("results"))}
     problems = []
     for name, (pin, path, released) in pins.items():

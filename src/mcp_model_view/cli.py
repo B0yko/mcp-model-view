@@ -4,6 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from .provenance import HOSTS
 from .runner import CLIENTS, run
 
 
@@ -12,7 +13,12 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("demo", help="replay bundled records offline")
     measure = sub.add_parser("run", help="measure an installed client on loopback")
-    measure.add_argument("--client", choices=CLIENTS, required=True)
+    measure.add_argument(
+        "--client",
+        choices=CLIENTS,
+        required=True,
+        help=f"library hosts ({', '.join(sorted(HOSTS))}) are separate from native CLI counts",
+    )
     measure.add_argument("--bin", help="absolute path to an isolated client installation")
     measure.add_argument("--out", type=Path, default=Path("captures"))
     measure.add_argument("--timeout", type=int, default=90, help="per-invocation seconds")
@@ -38,7 +44,7 @@ def main() -> None:
             from .matrix import data_path, demo
 
             print(demo(data_path()))
-    except (ValueError, FileNotFoundError, ModuleNotFoundError) as exc:
+    except (ValueError, OSError, ModuleNotFoundError) as exc:
         print(f"mcp-model-view: {exc}", file=sys.stderr)
         raise SystemExit(2) from None
 

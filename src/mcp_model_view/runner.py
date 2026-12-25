@@ -16,20 +16,22 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .cases import CASES
+from .cases import CASE_MARKS, CASES
 from .probe import Probe, endpoint
 from .provenance import APIS, HOSTS, check_deps, release_date
 
-CLIENTS = (
-    "codex",
-    "opencode",
-    "qwen",
-    "gemini",
-    "pi",
-    "claude-code",
-    "langchain",
-    "openai-agents",
-)
+# The adapter settings, not just a self-consistent API label, determine the wire.
+CLIENT_PROTOCOLS = {
+    "codex": "responses",
+    "opencode": "chat",
+    "qwen": "chat",
+    "gemini": "gemini",
+    "pi": "chat",
+    "claude-code": "anthropic",
+    "langchain": "chat",
+    "openai-agents": "chat",
+}
+CLIENTS = tuple(CLIENT_PROTOCOLS)
 COLUMNS = ("copies", "notice", "structured_only", "page_two", "empty_cursor", "error", "mismatch")
 PROMPT = "Run the requested local view fixture calls and finish with OK."
 
@@ -231,6 +233,42 @@ def phase(
         return expected, probe.records
 
 
+def check_cursor(mode: str, record: dict) -> None:
+    fetched = "list:empty" if mode == "empty" else "list:second"
+    events = record["events"]
+    if any(e.startswith("list:") and e not in ("list:first", fetched) for e in events):
+        raise ValueError("unexpected cursor for fixture mode")
+    if "tool_page_two" in record["offered"] and fetched not in events:
+        raise ValueError("second tool offered without a matching fixture fetch")
+
+
+def validate_phase(client: str, mode: str, records: list[dict]) -> None:
+    """Check the same ordered evidence before writing a run and when replaying it."""
+    script = CASES if mode == "normal" else ()
+    if len(records) != len(script) + 1:
+        raise ValueError("incomplete fixture script")
+    prior: list[str] = []
+    calls: list[str] = []
+    for i, record in enumerate(records):
+        if record["protocol"] != CLIENT_PROTOCOLS[client]:
+            raise ValueError("wire format disagrees with client adapter")
+        case = script[i - 1] if i else None
+        if record["after"] != case or bool(record["tool_result_parts"]) != bool(i):
+            raise ValueError("unexpected result for fixture turn")
+        if case is not None:
+            calls.append("call:" + case)
+        if set(record["markers"]).difference(CASE_MARKS[case] if case else ()):
+            raise ValueError("marker from a different fixture turn")
+        # A client can re-list tools between calls. It cannot change earlier events.
+        events = record["events"]
+        if events[: len(prior)] != prior or [e for e in events if e.startswith("call:")] != calls:
+            raise ValueError("inconsistent fixture event history")
+        prior = events
+        check_cursor(mode, record)
+        if i < len(script) and script[i] not in record["offered"]:
+            raise ValueError("scripted call was not offered")
+
+
 def values(case: str, record: dict) -> dict[str, str]:
     m = record["markers"]
     if case == "both":
@@ -262,8 +300,9 @@ def values(case: str, record: dict) -> dict[str, str]:
             if m.get({"notice": "N1", "structured_only": "U1", "error": "E1"}[case])
             else "no"
         }
-    if "tool_a" not in record["offered"] or "list:first" not in record["events"]:
+    if "tool_a" not in record["offered"] or record["events"][:1] != ["list:first"]:
         raise ValueError("missing first-page control; cannot infer pagination")
+    check_cursor(case, record)
     if case == "empty":
         value = "followed" if "list:empty" in record["events"] else "stopped"
         return {"empty_cursor": value}
@@ -290,13 +329,15 @@ def run(
     *,
     released: str | None = None,
 ) -> dict:
+    if timeout <= 0:
+        raise ValueError("timeout must be positive")
     if importlib.util.find_spec("mcp") is None:
         raise ValueError(
             "capture needs the MCP fixture dependency; run uv sync --locked in the checkout"
         )
     mod = adapter(name)
     path = exe or shutil.which(mod.BIN)
-    if not path or not Path(path).is_file():
+    if not path or not Path(path).is_file() or not os.access(path, os.X_OK):
         raise ValueError(
             f"install {mod.PACKAGE}@{mod.VERSION} in a temporary prefix first (docs/clients.md)"
         )
@@ -305,17 +346,21 @@ def run(
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){2}(?:[-+][\w.-]+)?", version):
         raise ValueError("invalid client version")
     date = datetime.now(timezone.utc).date().isoformat()
-    row = {
+    published = release_date(name, version, released)
+    if published > date:
+        raise ValueError("publication date is later than capture date")
+    row: dict = {
         "client": name,
         "version": version,
         "date": date,
-        "released": release_date(name, version, released),
+        "released": published,
         "source": "loopback provider request",
         "cells": {},
     }
     captures = {}
     for mode in ("normal", "empty"):
         _, records = phase(name, binary, mode, timeout, version)
+        validate_phase(name, mode, records)
         for idx, record in enumerate(records):
             ref = f"{name}/{version}/{mode}-{idx + 1:02d}.json"
             for field in ("deps", "provider_api", "node"):
@@ -330,13 +375,14 @@ def run(
                 date=date,
                 platform=platform.system(),
             )
-            cases = ([mode] if idx == 0 else []) + ([record["after"]] if record["after"] else [])
-            for case in cases:
-                for col, value in values(case, record).items():
-                    state = cell_state(col, value)
-                    row["cells"][col] = dict(
-                        value=value, state=state, source=ref, date=date, version=version
-                    )
+            for col, value in values(record["after"] or mode, record).items():
+                row["cells"][col] = dict(
+                    value=value,
+                    state=cell_state(col, value),
+                    source=ref,
+                    date=date,
+                    version=version,
+                )
     if set(row["cells"]) != set(COLUMNS):
         raise ValueError("incomplete capture")
     for ref, record in captures.items():

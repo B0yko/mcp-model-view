@@ -39,7 +39,7 @@ class Probe:
             # This phase has ended; never persist an unrelated or repeated final request.
             return None, 90
         names = offered(body)
-        record = project(body, self.expected)
+        record = project(body, self.expected, protocol=protocol)
         events = audit_events(self.audit)
         # Some clients make unrelated title/summary requests in the same process.
         if self.pending and not record["tool_result_parts"]:
@@ -63,7 +63,7 @@ class Probe:
         if self.pending:
             self.measured.add(self.pending)
         self.pending = following
-        tool = names.get(following)
+        tool = names[following] if following is not None else None
         self.expected = (len(self.records), tool) if tool else None
         return tool, len(self.records)
 

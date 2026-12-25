@@ -39,6 +39,19 @@ def release_date(name: str, version: str, supplied: str | None) -> str:
     return day
 
 
+def dependency_pins() -> dict[str, str]:
+    here = Path(__file__).resolve().parent
+    constraints = here / "host-constraints.txt"
+    if not constraints.is_file():
+        constraints = here.parents[1] / "hosts/python/constraints.txt"
+    pins = {}
+    for line in constraints.read_text().splitlines():
+        if "==" in line:
+            package, version = line.split("==", 1)
+            pins[re.sub("[-_.]+", "-", package.lower())] = version
+    return pins
+
+
 def check_deps(name: str, deps: dict) -> None:
     if not isinstance(deps, dict):
         raise ValueError("invalid dependency metadata")
@@ -46,15 +59,7 @@ def check_deps(name: str, deps: dict) -> None:
         if deps:
             raise ValueError("unexpected library metadata for native client")
         return
-    here = Path(__file__).resolve().parent
-    constraints = here / "host-constraints.txt"
-    if not constraints.is_file():
-        constraints = here.parents[1] / "hosts/python/constraints.txt"
-    names = {
-        re.sub("[-_.]+", "-", line.split("==")[0].lower())
-        for line in constraints.read_text().splitlines()
-        if "==" in line
-    }
+    names = set(dependency_pins())
     if not set(deps) <= names | {"view-hosts", "pip", "setuptools", "wheel"} or not all(
         isinstance(v, str) and re.fullmatch(r"\d+(?:\.\d+)*(?:(?:a|b|rc|\.post|\.dev)\d+)?", v)
         for v in deps.values()

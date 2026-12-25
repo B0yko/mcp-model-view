@@ -19,6 +19,7 @@ def _frame(value: Obj, *, named: bool = False) -> bytes:
 
 def _responses(model: str, stream: bool, tool: str | None, seq: int) -> Reply:
     part = {"type": "output_text", "text": _TEXT, "annotations": []}
+    item: Obj
     if tool is not None:
         item = {
             "type": "function_call",
@@ -125,7 +126,7 @@ def _chat(model: str, stream: bool, tool: str | None, seq: int) -> Reply:
 
 
 def _gemini(model: str, stream: bool, tool: str | None, seq: int) -> Reply:
-    part = (
+    part: Obj = (
         {"text": _TEXT}
         if tool is None
         else {"functionCall": {"id": f"call_{seq}", "name": tool, "args": {}}}
@@ -142,6 +143,7 @@ def _gemini(model: str, stream: bool, tool: str | None, seq: int) -> Reply:
 
 
 def _anthropic(model: str, stream: bool, tool: str | None, seq: int) -> Reply:
+    block: Obj
     if tool is None:
         block = {"type": "text", "text": _TEXT}
         start = dict(block, text="")
@@ -164,7 +166,7 @@ def _anthropic(model: str, stream: bool, tool: str | None, seq: int) -> Reply:
     }
     if not stream:
         return "application/json", _json(message)
-    events = [
+    events: list[Obj] = [
         {
             "type": "message_start",
             "message": dict(

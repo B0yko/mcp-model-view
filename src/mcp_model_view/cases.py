@@ -2,9 +2,17 @@
 
 import json
 
-CASES = ("both", "notice", "structured_only", "mismatch", "error")
+# In order of the mock's calls. Only these markers belong to each correlated result.
+CASE_MARKS = {
+    "both": ("B1",),
+    "notice": ("N1", "N2"),
+    "structured_only": ("U1",),
+    "mismatch": ("M1", "M2"),
+    "error": ("E1",),
+}
+CASES = tuple(CASE_MARKS)
 TOOLS = (*CASES, "tool_a", "tool_page_two")
-MARKS = {k: f"MV_{k}_6e1d93" for k in ("B1", "N1", "N2", "U1", "M1", "M2", "E1")}
+MARKS = {k: f"MV_{k}_6e1d93" for group in CASE_MARKS.values() for k in group}
 
 
 def payload(name: str) -> dict:
@@ -18,7 +26,7 @@ def payload(name: str) -> dict:
         "tool_a": ("first page", None),
         "tool_page_two": ("second page", None),
     }[name]
-    result = {"content": [] if text is None else [{"type": "text", "text": text}]}
+    result: dict = {"content": [] if text is None else [{"type": "text", "text": text}]}
     if structured is not None:
         result["structuredContent"] = structured
     if name == "error":

@@ -47,6 +47,24 @@ def test_uncorrelated_continuation_does_not_consume_a_call(tmp_path):
 
 
 @pytest.mark.parametrize("wire", ["chat", "responses", "anthropic", "gemini"])
+def test_foreign_envelope_cannot_consume_a_pending_call(wire, tmp_path):
+    audit = tmp_path / "events"
+    audit.write_text("list:first\n")
+    probe = Probe("normal", audit)
+    body = {"tools": [{"name": k} for k in TOOLS[:-1]]}
+    assert probe.turn(body, wire) == ("both", 1)
+    audit.write_text("list:first\ncall:both\n")
+    if wire == "chat":
+        body["input"] = [
+            {"type": "function_call_output", "call_id": "call_1", "output": MARKS["B1"]}
+        ]
+    else:
+        body["messages"] = [{"role": "tool", "tool_call_id": "call_1", "content": MARKS["B1"]}]
+    assert probe.turn(body, wire) == (None, 90)
+    assert probe.pending == "both" and not probe.measured
+
+
+@pytest.mark.parametrize("wire", ["chat", "responses", "anthropic", "gemini"])
 def test_fake_client_reaches_boundary(wire, tmp_path):
     audit = tmp_path / "events"
     audit.write_text("list:first\n")

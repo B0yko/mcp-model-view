@@ -4,12 +4,13 @@ import csv
 import io
 import json
 import re
+import tomllib
 from datetime import date
 from pathlib import Path
 
 from .cases import CASES, MARKS, TOOLS
-from .provenance import APIS, HOSTS, check_deps, release, release_date
-from .runner import CLIENTS, COLUMNS, cell_state, values
+from .provenance import APIS, HOSTS, check_deps, dependency_pins, release, release_date
+from .runner import CLIENTS, COLUMNS, cell_state, validate_phase, values
 
 LABELS = ("copies", "notice", "structured only", "page two", "empty cursor", "error", "mismatch")
 META = {"released", "node", "deps", "provider_api"}
@@ -36,21 +37,28 @@ def load(path: Path) -> dict:
         require(len(obj) == len(pairs), "duplicate JSON key")
         return obj
 
-    return json.loads(path.read_bytes(), object_pairs_hook=strict)
+    data = json.loads(path.read_bytes(), object_pairs_hook=strict)
+    require(isinstance(data, dict), "expected a JSON object")
+    return data
 
 
 def identity(obj: dict) -> None:
     require(
         obj["client"] in CLIENTS
+        and isinstance(obj["version"], str)
         and bool(re.fullmatch(r"\d+(?:\.\d+){2}(?:[-+][\w.-]+)?", obj["version"])),
         "invalid client identity",
     )
-    require(date.fromisoformat(obj["date"]).isoformat() == obj["date"], "invalid date")
     require(
-        isinstance(obj["released"], str) and obj["released"] <= obj["date"],
+        isinstance(obj["date"], str) and date.fromisoformat(obj["date"]).isoformat() == obj["date"],
+        "invalid date",
+    )
+    require(
+        isinstance(obj["released"], str)
+        and obj["released"] <= obj["date"]
+        and release_date(obj["client"], obj["version"], obj["released"]) == obj["released"],
         "invalid publication date",
     )
-    release_date(obj["client"], obj["version"], obj["released"])
     check_deps(obj["client"], obj["deps"])
     require(obj["provider_api"] in APIS.values(), "invalid provider API")
     if obj["client"] in HOSTS:
@@ -94,7 +102,9 @@ def validate_record(rec: dict) -> None:
     for key in ("request", "instructions"):
         d = rec[key]
         require(
-            set(d) == {"bytes", "sha256"}
+            isinstance(d, dict)
+            and set(d) == {"bytes", "sha256"}
+            and isinstance(d["sha256"], str)
             and type(d["bytes"]) is int
             and d["bytes"] >= 0
             and bool(re.fullmatch(r"[a-f0-9]{64}", d["sha256"])),
@@ -103,7 +113,8 @@ def validate_record(rec: dict) -> None:
     require(
         isinstance(rec["offered"], list)
         and isinstance(rec["markers"], dict)
-        and set(rec["offered"]) <= set(TOOLS)
+        and all(tool in TOOLS for tool in rec["offered"])
+        and rec["offered"] == sorted(set(rec["offered"]))
         and set(rec["markers"]) <= set(MARKS),
         "unknown fixture label",
     )
@@ -117,7 +128,8 @@ def validate_record(rec: dict) -> None:
         "invalid copy-shape evidence",
     )
     require(
-        APIS.get(rec["protocol"]) == rec["provider_api"], "provider API disagrees with wire format"
+        isinstance(rec["protocol"], str) and APIS.get(rec["protocol"]) == rec["provider_api"],
+        "provider API disagrees with wire format",
     )
     require(
         type(rec["tool_result_parts"]) is int and rec["tool_result_parts"] >= 0,
@@ -125,6 +137,7 @@ def validate_record(rec: dict) -> None:
     )
     require(
         isinstance(rec["events"], list)
+        and all(isinstance(e, str) for e in rec["events"])
         and set(rec["events"])
         <= {"list:first", "list:empty", "list:second", *("call:" + k for k in TOOLS)},
         "unknown MCP event",
@@ -146,24 +159,30 @@ def read_rows(root: Path) -> list[dict]:
     referenced = set()
     for path in sorted(root.glob("*/*.json")):
         row = load(path)
-        identity(row)
         require(
             set(row) == {"client", "version", "date", "source", "cells", *META}
             and row["source"] == "loopback provider request",
             "unknown row fields",
         )
+        identity(row)
         require(
-            set(row["cells"]) == set(COLUMNS)
+            isinstance(row["cells"], dict)
+            and set(row["cells"]) == set(COLUMNS)
             and path == root / row["client"] / (row["version"] + ".json"),
             "incomplete or mislabelled row",
         )
+        phases: dict[str, dict[str, dict]] = {"normal": {}, "empty": {}}
+        platforms = set()
+        folder = f"{row['client']}/{row['version']}/"
         for col, cell in row["cells"].items():
             require(
-                set(cell) == {"source", "date", "version", "state", "value"}
+                isinstance(cell, dict)
+                and set(cell) == {"source", "date", "version", "state", "value"}
+                and isinstance(cell["value"], str)
+                and isinstance(cell["source"], str)
                 and cell["state"] in ("absent", "present", "mixed", "unknown"),
                 "invalid cell",
             )
-            folder = f"{row['client']}/{row['version']}/"
             ref = cell["source"]
             require(
                 ref.startswith(folder)
@@ -201,6 +220,16 @@ def read_rows(root: Path) -> list[dict]:
                 cell["state"] == cell_state(col, cell["value"]), "cell state disagrees with value"
             )
             referenced.add(root / ref)
+            phases[mode][ref] = rec
+            platforms.add(rec["platform"])
+        require(len(platforms) == 1, "capture platform changed between requests")
+        for mode, turns in phases.items():
+            ordered = sorted(turns)
+            require(
+                ordered == [f"{folder}{mode}-{i + 1:02d}.json" for i in range(len(turns))],
+                "nonconsecutive capture IDs",
+            )
+            validate_phase(row["client"], mode, [turns[ref] for ref in ordered])
         rows.append(row)
     require(bool(rows), "no capture rows found")
     require(referenced == set(root.glob("*/*/*.json")), "orphan capture")
@@ -220,10 +249,18 @@ NATIVE_NAMES = {
 def findings(rows: list[dict], prefix: str) -> str:
     """Describe native CLI captures only; an SDK bridge is not a standalone client."""
     native = [r for r in rows if r["client"] not in HOSTS]
+    require(
+        bool(native) and len({r["client"] for r in native}) == len(native),
+        "findings require one row per native CLI",
+    )
     dates = sorted({r["date"] for r in native})
     period = dates[0] if len(dates) == 1 else f"{dates[0]} to {dates[-1]}"
 
     def missing(col: str) -> list[dict]:
+        require(
+            all(r["cells"][col]["value"] in ("yes", "no") for r in native),
+            f"cannot count incomplete {col} observations",
+        )
         return [r for r in native if r["cells"][col]["value"] == "no"]
 
     def names(group: list[dict], col: str) -> str:
@@ -237,21 +274,29 @@ def findings(rows: list[dict], prefix: str) -> str:
 
     dropped = missing("notice")
     n = len(native)
+    notice = (
+        f"In the {period} captures, {n - len(dropped)} of {n} CLIs forwarded the warning marker "
+        "from `content` when the tool also returned `structuredContent`."
+    )
     if dropped:
-        notice = f"{names(dropped, 'notice')} dropped the `content` text block's notice but sent the value from `structuredContent`"
-        if len(dropped) < n:
-            notice += f"; {n - len(dropped)} of {n} CLIs kept the notice"
-    else:
-        notice = f"all {n} CLIs kept the `content` text block's notice when the tool also returned `structuredContent`"
+        notice += (
+            f" {names(dropped, 'notice')} sent the structured marker without the warning marker."
+        )
     absent = missing("page_two")
-    pages = f"When `tools/list` returned a nonempty `nextCursor`, {n - len(absent)} of {n} CLIs offered the page-two tool to the model"
+    pages = (
+        f"When `tools/list` returned a nonempty `nextCursor`, {n - len(absent)} of {n} CLIs offered "
+        "the page-two tool in the first request with fixture tools"
+    )
     also_paged = [r for r in dropped if r["cells"]["page_two"]["value"] == "yes"]
     if 0 < len(also_paged) < n - len(absent):
         pages += f", including {names(also_paged, 'page_two')}"
     if absent and len(absent) != n:
         pages += f"; {names(absent, 'page_two')} did not"
     errors = n - len(missing("error"))
-    return f"In the {period} captures, {notice}. {pages}. The error message reached the model in {errors} of {n} CLIs when the tool returned `isError: true`."
+    return (
+        f"{notice}\n\n{pages}. "
+        f"{errors} of {n} CLIs sent the error marker when the tool returned `isError: true`."
+    )
 
 
 def highlight(rows: list[dict], root: Path) -> str:
@@ -284,8 +329,26 @@ def highlight(rows: list[dict], root: Path) -> str:
     return "No difference across these captured rows."
 
 
-def demo(root: Path) -> str:
+def pinned_rows(root: Path) -> list[dict]:
+    """The shipped dataset is complete; historical and local captures may be subsets."""
     rows = read_rows(root)
+    require(
+        {(r["client"], r["version"]) for r in rows} == {(k, release(k)[0]) for k in CLIENTS},
+        "expected exactly the current pinned rows",
+    )
+    # The constraints are the union of both bridge environments, not the
+    # dependencies of either host in isolation. Keep conflicting versions visible.
+    pins = dependency_pins()
+    observed = {(k, v) for row in rows for k, v in row["deps"].items() if k in pins}
+    require(observed == pins.items(), "library environments disagree with pinned constraints")
+    return rows
+
+
+def demo(root: Path) -> str:
+    return format_demo(pinned_rows(root), root)
+
+
+def format_demo(rows: list[dict], root: Path) -> str:
     lines = [
         "MCP model view | captured " + ", ".join(sorted({r["date"] for r in rows})),
         "client@version | " + " | ".join(LABELS),
@@ -327,16 +390,14 @@ def table(rows: list[dict], prefix: str) -> str:
 
 def render(project: Path) -> None:
     root = project / "results"
-    rows = read_rows(root)
-    require(
-        {(r["client"], r["version"]) for r in rows} == {(k, release(k)[0]) for k in CLIENTS},
-        "missing current pinned row",
-    )
+    rows = pinned_rows(root)
     readme = project / "README.md"
     text = readme.read_text()
+    python = tomllib.loads((project / "pyproject.toml").read_text())["project"]["requires-python"]
     for tag, content in (
         ("FINDINGS", findings(rows, "results/")),
-        ("DEMO", "```text\n" + demo(root) + "\n```"),
+        ("REPLAY", f"From the checkout with Python `{python}`, no dependencies or login required:"),
+        ("DEMO", "```text\n" + format_demo(rows, root) + "\n```"),
         ("MATRIX", table(rows, "results/")),
     ):
         start, end = f"<!-- {tag} -->", f"<!-- /{tag} -->"

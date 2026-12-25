@@ -3,7 +3,9 @@
 ## Findings
 
 <!-- FINDINGS -->
-In the 2026-12-06 captures, [Claude Code 2.1.337](../results/claude-code/2.1.337/normal-03.json) and [Codex 0.174.0](../results/codex/0.174.0/normal-03.json) dropped the `content` text block's notice but sent the value from `structuredContent`; 4 of 6 CLIs kept the notice. When `tools/list` returned a nonempty `nextCursor`, 5 of 6 CLIs offered the page-two tool to the model, including [Claude Code 2.1.337](../results/claude-code/2.1.337/normal-01.json) and [Codex 0.174.0](../results/codex/0.174.0/normal-01.json); [Gemini CLI 0.72.0](../results/gemini/0.72.0/normal-01.json) did not. The error message reached the model in 6 of 6 CLIs when the tool returned `isError: true`.
+In the 2026-12-06 captures, 4 of 6 CLIs forwarded the warning marker from `content` when the tool also returned `structuredContent`. [Claude Code 2.1.337](../results/claude-code/2.1.337/normal-03.json) and [Codex 0.174.0](../results/codex/0.174.0/normal-03.json) sent the structured marker without the warning marker.
+
+When `tools/list` returned a nonempty `nextCursor`, 5 of 6 CLIs offered the page-two tool in the first request with fixture tools, including [Claude Code 2.1.337](../results/claude-code/2.1.337/normal-01.json) and [Codex 0.174.0](../results/codex/0.174.0/normal-01.json); [Gemini CLI 0.72.0](../results/gemini/0.72.0/normal-01.json) did not. 6 of 6 CLIs sent the error marker when the tool returned `isError: true`.
 <!-- /FINDINGS -->
 
 ## Captured model view

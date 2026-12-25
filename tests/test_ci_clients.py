@@ -15,6 +15,15 @@ def ci(monkeypatch):
     return ci_clients
 
 
+def test_pinned_ci_covers_open_clis_plus_hosts_but_latest_only_open_clis(ci):
+    from mcp_model_view.provenance import HOSTS
+
+    cli_names = {p.parent.name for p in Path("clients").glob("*/package.json")}
+    assert set(ci.NATIVE) == cli_names - {"claude-code"}
+    assert set(ci.EXTRAS) == HOSTS
+    assert set(ci.CLIENTS) == cli_names | HOSTS
+
+
 def test_pinned_release_uses_only_recorded_metadata(ci, monkeypatch):
     monkeypatch.setattr(ci, "urlopen", lambda *a, **kw: pytest.fail("unexpected registry request"))
     pin, day, _ = ci.release("langchain")
@@ -42,3 +51,19 @@ def test_latest_capture_uses_publication_date_of_installed_version(ci, monkeypat
     assert calls == [
         (("pi", "/test/bin/pi", tmp_path / "records", 100, "22.0.0"), {"released": "2026-11-25"})
     ]
+
+
+@pytest.mark.parametrize("latest", [True, False])
+def test_measure_requires_full_manifest_before_running_one_client(
+    ci, monkeypatch, tmp_path, latest
+):
+    def no_run(*args, **kwargs):
+        pytest.fail("incomplete or out-of-scope manifest reached the runner")
+
+    monkeypatch.setattr(ci, "run", no_run)
+    expected = set(ci.NATIVE) if latest else set(ci.NATIVE) | set(ci.EXTRAS)
+    for names in (set(), expected - {"pi"}, expected | {"claude-code"}):
+        pins = {k: [ci.release(k)[0], "unused", ci.release(k)[1]] for k in names}
+        (tmp_path / "manifest.json").write_text(json.dumps(pins))
+        with pytest.raises(SystemExit, match="manifest"):
+            ci.measure(tmp_path, latest=latest)
