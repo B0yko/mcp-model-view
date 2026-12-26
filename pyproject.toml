@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcp-model-view"
-version = "0.1.2"
+version = "0.1.3"
 description = "Model view of an MCP tool call, per client version: result copies, text notices and page-two tools."
 requires-python = ">=3.11"
 license = "Apache-2.0"
