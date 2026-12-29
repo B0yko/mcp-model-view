@@ -57,7 +57,30 @@ uv run --offline mcp-model-view demo
 uv run --offline pytest -q
 ```
 
-After installation, replay and tests work offline. To take a new measurement, follow the [Qwen install and offline capture commands](docs/clients.md). The capture command writes redacted records beneath `captures/`.
+After installation, replay and tests work offline. To take a new measurement, follow the [Qwen install and offline capture commands](docs/clients.md). The capture command writes redacted records beneath `captures/`. To measure the same client version again, give `run` a fresh `--out` directory. It will not replace a saved observation.
+
+### Which clients omitted the warning?
+
+From the checkout, replay the saved rows and print the client, version and capture path for
+each missing warning. The paths in `cells` are relative to the replay directory.
+
+```sh
+uv run --offline mcp-model-view replay results --json > view.json
+python3 - <<'PY'
+import json
+with open("view.json") as source:
+    for row in json.load(source)["rows"]:
+        notice = row["cells"]["notice"]
+        if notice["value"] == "no":
+            print(row["client"], row["version"], notice["source"])
+PY
+```
+
+`demo` requires the entire pinned snapshot. `replay captures` accepts a single client or a
+different version. Both recompute cells from the saved evidence without starting a client.
+`run --json` makes a new measurement. With `--json`, all three commands emit
+[a versioned object](docs/reproduce.md#json-output) containing the validated rows.
+A malformed capture exits nonzero, with a diagnostic on stderr and no partial rows.
 
 ## Captured model view
 
@@ -83,6 +106,8 @@ As of 2026-12-06. Each linked value is a captured request.
 `copies` uses one result: the text block is the serialized JSON of `structuredContent`. It counts where that result occurs on the provider wire (`text×n + structured×m`). A client can serialize an object as text, so this is not attribution to the original MCP block. `mismatch` uses different prices to distinguish the two source blocks. A missing warning scores `no` only if its structured control survives. The [earlier pagination spec](https://modelcontextprotocol.io/specification/2025-11-25/server/utilities/pagination) left empty cursors unspecified. The [later edition](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination) treats an empty string as a valid cursor. This column reports behavior, not negotiated conformance. The [method](docs/method.md) defines each cell and the limits of this test.
 
 Reports of [missing text](https://github.com/anthropics/claude-code/issues/79944) and a [Gmail result that lost its text fields](https://github.com/anthropics/claude-code/issues/111999) prompted the warning test. The page-two column re-measures a question raised in [Codex](https://github.com/openai/codex/issues/28858), [Gemini CLI](https://github.com/google-gemini/gemini-cli/issues/29825) and [Claude Code](https://github.com/anthropics/claude-code/issues/24785) ([second report](https://github.com/anthropics/claude-code/issues/48126)); issue descriptions are not data for this table.
+
+## Limitations
 
 [Client pins](docs/clients.md) describe the captured versions, not later releases. Library rows cover the [documented SDK path](docs/sdk.md) with Chat Completions; each record includes its installed dependency versions. The official MCP SDKs do not choose how their callers serialize tool results, so they have no standalone rows.
 

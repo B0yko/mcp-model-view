@@ -15,6 +15,7 @@ import tempfile
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
+from types import ModuleType
 
 from .cases import CASE_MARKS, CASES
 from .probe import Probe, endpoint
@@ -36,7 +37,7 @@ COLUMNS = ("copies", "notice", "structured_only", "page_two", "empty_cursor", "e
 PROMPT = "Run the requested local view fixture calls and finish with OK."
 
 
-def adapter(name: str):
+def adapter(name: str) -> ModuleType:
     if name not in CLIENTS:
         raise ValueError(f"unknown client: {name}")
     return importlib.import_module("mcp_model_view.adapters." + name.replace("-", "_"))
@@ -317,7 +318,8 @@ def cell_state(col: str, value: str) -> str:
 
 def dump(path: Path, value: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+    with path.open("x", encoding="utf-8") as file:
+        file.write(json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n")
 
 
 def run(
@@ -329,6 +331,8 @@ def run(
     *,
     released: str | None = None,
 ) -> dict:
+    from .matrix import read_rows, validate_record
+
     if timeout <= 0:
         raise ValueError("timeout must be positive")
     if importlib.util.find_spec("mcp") is None:
@@ -336,19 +340,26 @@ def run(
             "capture needs the MCP fixture dependency; run uv sync --locked in the checkout"
         )
     mod = adapter(name)
+    if exe is not None and not Path(exe).is_absolute():
+        raise ValueError("--bin must be an absolute path")
     path = exe or shutil.which(mod.BIN)
     if not path or not Path(path).is_file() or not os.access(path, os.X_OK):
         raise ValueError(
             f"install {mod.PACKAGE}@{mod.VERSION} in a temporary prefix first (docs/clients.md)"
         )
     binary = Path(path).absolute()  # preserve venv and npm shim paths
-    version = expected or mod.VERSION
+    version = mod.VERSION if expected is None else expected
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){2}(?:[-+][\w.-]+)?", version):
         raise ValueError("invalid client version")
     date = datetime.now(timezone.utc).date().isoformat()
     published = release_date(name, version, released)
     if published > date:
         raise ValueError("publication date is later than capture date")
+    client_dir = out / name
+    target = client_dir / version
+    index = client_dir / (version + ".json")
+    if client_dir.is_symlink() or any(p.is_symlink() or p.exists() for p in (target, index)):
+        raise ValueError("capture destination already exists or is a link; use a fresh --out")
     row: dict = {
         "client": name,
         "version": version,
@@ -360,12 +371,8 @@ def run(
     captures = {}
     for mode in ("normal", "empty"):
         _, records = phase(name, binary, mode, timeout, version)
-        validate_phase(name, mode, records)
         for idx, record in enumerate(records):
             ref = f"{name}/{version}/{mode}-{idx + 1:02d}.json"
-            for field in ("deps", "provider_api", "node"):
-                if row.setdefault(field, record[field]) != record[field]:
-                    raise ValueError("capture environment changed between requests")
             captures[ref] = dict(
                 record,
                 released=row["released"],
@@ -375,6 +382,11 @@ def run(
                 date=date,
                 platform=platform.system(),
             )
+            # Apply the replay field allowlist before persisting anything.
+            validate_record(captures[ref])
+            for field in ("deps", "provider_api", "node"):
+                if row.setdefault(field, record[field]) != record[field]:
+                    raise ValueError("capture environment changed between requests")
             for col, value in values(record["after"] or mode, record).items():
                 row["cells"][col] = dict(
                     value=value,
@@ -383,9 +395,23 @@ def run(
                     date=date,
                     version=version,
                 )
+        validate_phase(name, mode, records)
     if set(row["cells"]) != set(COLUMNS):
         raise ValueError("incomplete capture")
-    for ref, record in captures.items():
-        dump(out / ref, record)
-    dump(out / name / (version + ".json"), row)
+    # Re-read the exact bytes with the offline validator. Publish the index last;
+    # neither a failed write nor a repeat run should mix two observations.
+    client_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=client_dir) as temp:
+        stage = Path(temp)
+        for ref, record in captures.items():
+            dump(stage / ref, record)
+        staged_index = stage / name / index.name
+        dump(staged_index, row)
+        read_rows(stage)
+        (stage / name / version).rename(target)
+        try:
+            os.link(staged_index, index)  # exclusive, unlike replace()
+        except OSError:
+            target.rename(stage / name / version)
+            raise
     return row

@@ -37,14 +37,25 @@ def load(path: Path) -> dict:
         require(len(obj) == len(pairs), "duplicate JSON key")
         return obj
 
-    data = json.loads(path.read_bytes(), object_pairs_hook=strict)
-    require(isinstance(data, dict), "expected a JSON object")
+    # Redacted captures contain only the finite fixture vocabulary. Do not
+    # read a raw transcript of arbitrary size into memory by mistake.
+    require(path.is_file() and not path.is_symlink(), "expected a regular capture file")
+    with path.open("rb") as stream:
+        raw = stream.read(1_048_577)
+    require(len(raw) <= 1_048_576, "capture exceeds 1 MiB")
+    try:
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=strict)
+    except RecursionError:
+        raise ValueError("capture nesting too deep") from None
+    if not isinstance(data, dict):
+        raise ValueError("expected a JSON object")
     return data
 
 
 def identity(obj: dict) -> None:
     require(
-        obj["client"] in CLIENTS
+        isinstance(obj["client"], str)
+        and obj["client"] in CLIENTS
         and isinstance(obj["version"], str)
         and bool(re.fullmatch(r"\d+(?:\.\d+){2}(?:[-+][\w.-]+)?", obj["version"])),
         "invalid client identity",
@@ -149,7 +160,10 @@ def validate_record(rec: dict) -> None:
         "unknown capture mode",
     )
     require(
-        rec["after"] is None or rec["after"] in CASES and "call:" + rec["after"] in rec["events"],
+        rec["after"] is None
+        or isinstance(rec["after"], str)
+        and rec["after"] in CASES
+        and "call:" + rec["after"] in rec["events"],
         "no matching MCP call",
     )
 
@@ -158,6 +172,7 @@ def read_rows(root: Path) -> list[dict]:
     rows = []
     referenced = set()
     for path in sorted(root.glob("*/*.json")):
+        require(not path.parent.is_symlink(), "linked client directory")
         row = load(path)
         require(
             set(row) == {"client", "version", "date", "source", "cells", *META}
@@ -189,6 +204,7 @@ def read_rows(root: Path) -> list[dict]:
                 and bool(re.fullmatch(r"(normal|empty)-\d{2}\.json", ref[len(folder) :])),
                 "invalid capture id",
             )
+            require(not (root / ref).parent.is_symlink(), "linked capture directory")
             rec = load(root / ref)
             validate_record(rec)
             require(
@@ -306,14 +322,14 @@ def findings(rows: list[dict], prefix: str, root: Path | None = None) -> str:
     )
 
 
-def highlight(rows: list[dict], root: Path) -> str:
+def highlight(rows: list[dict], root: Path, prefix: str = "results/") -> str:
     for r in rows:
         cell = r["cells"]["copies"]
         if (
             r["client"] not in HOSTS
             and sum(load(root / cell["source"])["copy_shapes"].values()) > 1
         ):
-            return f"{r['client']}@{r['version']} identical fallback: {cell['value']} (results/{cell['source']})"
+            return f"{r['client']}@{r['version']} identical fallback: {cell['value']} ({prefix}{cell['source']})"
     # Prefer a real contrast over spotlighting a uniform copies column.
     for col in (
         "notice",
@@ -330,7 +346,7 @@ def highlight(rows: list[dict], root: Path) -> str:
 
             def cite(r: dict) -> str:
                 c = r["cells"][col]
-                return f"{r['client']}@{r['version']} = {c['value']} (results/{c['source']})"
+                return f"{r['client']}@{r['version']} = {c['value']} ({prefix}{c['source']})"
 
             return f"{col} contrast: {cite(a)}; {cite(b)}"
     return "No difference across these captured rows."
@@ -355,7 +371,7 @@ def demo(root: Path) -> str:
     return format_demo(pinned_rows(root), root)
 
 
-def format_demo(rows: list[dict], root: Path) -> str:
+def format_demo(rows: list[dict], root: Path, prefix: str = "results/") -> str:
     lines = [
         "MCP model view | captured " + ", ".join(sorted({r["date"] for r in rows})),
         "client@version | " + " | ".join(LABELS),
@@ -365,7 +381,7 @@ def format_demo(rows: list[dict], root: Path) -> str:
             " (MCP SDK v1 path)" if r["client"] in HOSTS else ""
         )
         lines.append(f"{name} | " + " | ".join(r["cells"][k]["value"] for k in COLUMNS))
-    lines.append(highlight(rows, root))
+    lines.append(highlight(rows, root, prefix))
     return "\n".join(lines)
 
 

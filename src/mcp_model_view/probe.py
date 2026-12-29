@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import math
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
@@ -14,6 +15,13 @@ from .filter import offered, project
 def audit_events(path: Path) -> list[str]:
     allowed = {"list:first", "list:empty", "list:second", *("call:" + n for n in TOOLS)}
     return [s for s in path.read_text().splitlines() if s in allowed][:32] if path.exists() else []
+
+
+def _finite_number(token: str) -> float:
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError("invalid number")
+    return value
 
 
 def _unique_object(pairs: list[tuple]) -> dict:
@@ -118,7 +126,14 @@ def endpoint(probe: Probe) -> ThreadingHTTPServer:
                         raw = file.read(8_388_609)
                     if len(raw) > 8_388_608:
                         raise ValueError("expanded size")
-                body = json.loads(raw, object_pairs_hook=_unique_object)
+                body = json.loads(
+                    raw,
+                    object_pairs_hook=_unique_object,
+                    parse_constant=_finite_number,
+                    parse_float=_finite_number,
+                )
+                if not isinstance(body, dict):
+                    raise ValueError("expected object")
                 with probe.lock:
                     tool, seq = probe.turn(body, protocol)
                 stream = bool(body.get("stream")) or path.endswith(":streamGenerateContent")

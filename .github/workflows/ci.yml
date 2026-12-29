@@ -36,6 +36,20 @@ jobs:
           cache-dependency-path: clients/*/package-lock.json
       - run: uv sync --locked
       - run: uv run --offline ruff check . && make matrix && git diff --exit-code && uv run --offline python tools/privacy_history.py
+      - run: uv run --offline ruff format --check . && uv run --offline mypy
+      - name: Check the wheel outside the checkout
+        run: |
+          uv build
+          project="$PWD"
+          cd "$(mktemp -d)"
+          uv venv --python 3.12 clean
+          uv pip install --python clean/bin/python "$project"/dist/*.whl
+          source clean/bin/activate
+          uv pip check
+          mcp-model-view --version
+          python -I -c 'from importlib.resources import files; assert files("mcp_model_view").joinpath("py.typed").is_file()'
+          mcp-model-view demo --json > demo.json
+          python -I -c 'import json, importlib.util; assert not importlib.util.find_spec("mcp"); assert json.load(open("demo.json"))["rows"]'
       - name: Install pinned clients, or latest for a drift check
         run: |
           args=(); if [[ "$LATEST" == true ]]; then args+=(--latest); fi

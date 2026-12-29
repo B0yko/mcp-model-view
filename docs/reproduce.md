@@ -1,5 +1,20 @@
 # Remeasure a client
 
+## JSON output
+
+`demo --json`, `replay DIRECTORY --json` and `run --client NAME --json` print one
+`{"schema":"mcp-model-view/v1","rows":[...]}` object on stdout. Each row has a
+`client`, a `version` and `cells`. Each cell supplies the measured `value`, its `state`
+and a relative `source` path to the redacted request. Resolve it against the replay
+directory, the capture root, or the bundled results. Do not combine SDK hosts with
+native CLIs when computing the published counts.
+
+An invalid capture or command exits 2. Run each new measurement in a fresh output
+directory on a local filesystem that supports hard links. The index appears only after
+the full staged capture passes offline replay.
+
+## Measuring a client
+
 `uv sync --locked` prepares the Python environment. [Client pins and install commands](clients.md) are separate, so `demo` never has to install a client. Pass the binary under the temporary install prefix to `run`; use `--out /path/to/empty-directory` for a new capture tree. Never pass a vendor API key. The only provider is the responder bound by the runner to `127.0.0.1`.
 
 On macOS the runner uses `sandbox-exec`: its only outbound socket destination is the mock port; it denies access to data in the real home except the Python environment, probe package and Node executable. Install the client outside the real home, in a temporary prefix. This is a measurement setup for trusted, pinned clients, not a general sandbox for untrusted binaries.
